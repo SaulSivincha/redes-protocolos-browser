@@ -6,16 +6,34 @@ import { spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { WebSocketServer } from 'ws';
+import { answerDns } from './dns.js';
 
-export async function startLab(preferredPort=0) {
+export type LabRequest = IncomingMessage | Http2ServerRequest;
+export type LabResponse = {writeHead(code:number,headers?:Record<string,string>):unknown;end(body?:string|Uint8Array):unknown};
+export type LabApiHandler = (req:LabRequest,res:LabResponse,url:URL)=>Promise<boolean>;
+
+export async function startLab(preferredPort=0,api?:LabApiHandler) {
   const root=resolve('public');
   const events: object[]=[];
   let config:Record<string, unknown>={};
-  const handler=async(req:IncomingMessage|Http2ServerRequest,res:{writeHead(code:number,headers?:Record<string,string>):unknown;end(body?:string|Uint8Array):unknown})=>{
+  const handler=async(req:LabRequest,res:LabResponse)=>{
     const url=new URL(req.url || '/', 'http://localhost');
+    if(api && await api(req,res,url)) return;
     const headers:Record<string,string>={'cache-control':'no-store','access-control-allow-origin':'*','timing-allow-origin':'*'};
     events.push({date:new Date().toISOString(),url:req.url,method:req.method,httpVersion:req.httpVersion,remoteAddress:req.socket.remoteAddress});
     try {
+      if(url.pathname==='/dns-query') {
+        let query:Buffer;
+        if(req.method==='GET') query=Buffer.from(url.searchParams.get('dns') || '', 'base64url');
+        else if(req.method==='POST') {
+          const chunks:Buffer[]=[];let length=0;
+          for await(const chunk of req){length+=chunk.length;if(length>4096)throw new Error('Consulta demasiado grande');chunks.push(chunk);}
+          query=Buffer.concat(chunks);
+        } else {res.writeHead(405);res.end();return;}
+        const answer=answerDns(query);
+        events.push({date:new Date().toISOString(),dnsName:answer.name,dnsType:answer.type});
+        res.writeHead(200,{'content-type':'application/dns-message','cache-control':'no-store'});res.end(answer.body);return;
+      }
       if(url.pathname==='/api/config'){res.writeHead(200,{...headers,'content-type':'application/json'});res.end(JSON.stringify(config));return;}
       if(url.pathname==='/api/echo'){res.writeHead(200,{...headers,'content-type':'application/json'});res.end(JSON.stringify({nonce:url.searchParams.get('nonce'),httpVersion:req.httpVersion,remoteAddress:req.socket.remoteAddress,date:new Date().toISOString()}));return;}
       const file=resolve(root,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));
@@ -27,8 +45,9 @@ export async function startLab(preferredPort=0) {
   await mkdir('.local/certs',{recursive:true});
   const cert=spawnSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout','.local/certs/key.pem','-out','.local/certs/cert.pem','-days','2','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1'],{encoding:'utf8'});
   if(cert.status!==0)throw new Error('No se pudo generar certificado: '+cert.stderr);
+  const certificate=await readFile('.local/certs/cert.pem');
   const http4=createServer(handler),http6=createServer(handler);
-  const https=createSecureServer({key:await readFile('.local/certs/key.pem'),cert:await readFile('.local/certs/cert.pem'),allowHTTP1:true},handler);
+  const https=createSecureServer({key:await readFile('.local/certs/key.pem'),cert:certificate,allowHTTP1:true},handler);
   const socket=new WebSocketServer({server:http4});
   socket.on('connection',client=>client.on('message',message=>client.send(message.toString())));
   async function listen(server:typeof http4|typeof https,host:string,port=0){server.listen(port,host);await once(server,'listening');return (server.address() as AddressInfo).port;}
@@ -37,7 +56,7 @@ export async function startLab(preferredPort=0) {
     let p6:number|undefined;try{p6=await listen(http6,'::1');}catch{ /* IPv6 se informa como no disponible. */ }
     const ps=await listen(https,'127.0.0.1');
     config={http:`http://127.0.0.1:${p4}`,ipv6:p6?`http://[::1]:${p6}`:null,https:`https://127.0.0.1:${ps}`,websocket:`ws://127.0.0.1:${p4}`,ports:{p4,p6,ps}};
-    return {config,events,http4,http6,https,p4,p6,ps,async close(){
+    return {config,events,http4,http6,https,p4,p6,ps,certificate,async close(){
       for(const client of socket.clients)client.terminate();socket.close();
       for(const server of [http4,http6,https]){if('closeAllConnections' in server)server.closeAllConnections();if(server.listening)await new Promise<void>(done=>server.close(()=>done()));}
     }};

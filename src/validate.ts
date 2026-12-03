@@ -1,17 +1,19 @@
 import { readFile,writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { analyze, type Packet } from './analyze.js';
+import type { Trace } from './trace.js';
 
-export async function validate(dir:string){
+export async function validate(dir:string,options:{only?:string[];trace?:Trace}={}){
  const data=JSON.parse(await readFile(dir+'/resultado.json','utf8'));
  const manifest=JSON.parse(await readFile(dir+'/manifest.json','utf8'));const issues:string[]=[];
  for(const [file,expected] of Object.entries(manifest)){
   try{const actual=createHash('sha256').update(await readFile(dir+'/'+file)).digest('hex');if(actual!==expected)issues.push('Integridad no coincide: '+file);}catch{issues.push('Falta archivo del manifiesto: '+file);}
  }
  let packets:Packet[]=[],dnsPackets:Packet[]=[];
- try{packets=await analyze(dir+'/trafico-local.pcapng',dir+'/claves-tls.log',[`tcp.port==${data.config.ports.p4},http`,...(data.config.ports.p6?[`tcp.port==${data.config.ports.p6},http`]:[]),`tcp.port==${data.config.ports.ps},tls`,`udp.port==${data.services.quicPort},quic`]);}catch(error){issues.push(String(error));}
- try{dnsPackets=await analyze(dir+'/trafico-dns.pcapng',dir+'/claves-tls.log');}catch(error){issues.push(String(error));}
- const integrity=issues.length===0&&!!manifest['resultado.json']&&!!manifest['trafico-local.pcapng']&&!!manifest['trafico-dns.pcapng'];
+ if(!options.only || options.only.some(name=>name!=='DNS')) try{packets=await analyze(dir+'/trafico-local.pcapng',dir+'/claves-tls.log',[`tcp.port==${data.config.ports.p4},http`,...(data.config.ports.p6?[`tcp.port==${data.config.ports.p6},http`]:[]),`tcp.port==${data.config.ports.ps},tls`,`udp.port==${data.services.quicPort},quic`],options.trace);}catch(error){issues.push(String(error));}
+ if(!options.only || options.only.includes('DNS')) try{dnsPackets=await analyze(dir+'/trafico-dns.pcapng',dir+'/claves-tls.log',data.dnsMode?[`tcp.port==${data.config.ports.ps},tls`]:[],options.trace);}catch(error){issues.push(String(error));}
+ const required=['resultado.json',...(!options.only||options.only.some(name=>name!=='DNS')?['trafico-local.pcapng']:[]),...(!options.only||options.only.includes('DNS')?['trafico-dns.pcapng']:[])];
+ const integrity=issues.length===0&&required.every(file=>!!manifest[file]);
  const c=data.cases||{},obs=data.observations||[];
  const rtc=c.webrtc?.value,turn=c.turn?.value;
  const flag=(value:string|undefined,expected:boolean)=>expected?['1','true'].includes(value?.toLowerCase()||''):['0','false'].includes(value?.toLowerCase()||'');
@@ -22,6 +24,7 @@ export async function validate(dir:string){
  const httpRequest=packets.find(p=>p['http.request.uri']?.includes(c.http4?.value?.nonce)&&p['http.request.method']==='GET');
  const httpStream=httpRequest?.['tcp.stream'];
  const stream=packets.filter(p=>httpStream!==undefined&&p['tcp.stream']===httpStream);
+ const httpResponses=stream.filter(p=>p['http.request_in']===httpRequest?.['frame.number']&&p['http.response.code']==='200');
  const ip6=packets.filter(p=>p['http.request.uri']?.includes('ipv6-'+data.id)&&!!p['ipv6.src']);
  const tls=packets.filter(p=>localPort(p,data.config?.ports?.ps)&&protocol(p,'tls'));
  const ws=packets.filter(p=>localPort(p,data.config?.ports?.p4)&&protocol(p,'websocket'));
@@ -48,8 +51,8 @@ export async function validate(dir:string){
  type Row={protocol:string;verified:boolean;browser:boolean;packets:boolean;criteria:string;evidence:string;frames:string[];limitation?:string};
  const rows:Row[]=[];
  function add(name:string,browser:boolean,traffic:boolean,criteria:string,items:Packet[],evidence:string,limitation?:string){rows.push({protocol:name,verified:integrity&&browser&&traffic,browser:!!browser,packets:!!traffic,criteria,evidence,frames:items.slice(0,6).map(p=>p['frame.number']!),limitation});}
- add('HTTP',c.http4?.ok&&c.http4.value.status===200,!!httpRequest&&stream.some(p=>p['http.response.code']==='200'),'GET con nonce y respuesta 200 en el mismo flujo TCP',httpRequest?[httpRequest,...stream.filter(p=>p['http.response.code']==='200')]:[],'cases.http4; trafico-local.pcapng');
- add('DNS',c.dns?.ok&&obs.some((o:any)=>o.url===c.dns.value.url&&o.address==='127.0.0.1'),dns.some(p=>flag(p['dns.flags.response'],false))&&dns.some(p=>flag(p['dns.flags.response'],true)&&p['dns.a']==='127.0.0.1'),'Consulta y respuesta A del nombre único solicitado por Chrome',dns,'cases.dns; trafico-dns.pcapng','La resolución usa la pila DNS del navegador/sistema. Se documenta su asociación con la navegación, no una API DNS de JavaScript.');
+ add('HTTP',c.http4?.ok&&c.http4.value.status===200,!!httpRequest&&httpResponses.length>0,'GET con nonce y respuesta 200 en el mismo flujo TCP',httpRequest?[httpRequest,...httpResponses]:[],'cases.http4; trafico-local.pcapng');
+ add('DNS',c.dns?.ok&&obs.some((o:any)=>o.url===c.dns.value.url&&o.address==='127.0.0.1'),dns.some(p=>flag(p['dns.flags.response'],false))&&dns.some(p=>flag(p['dns.flags.response'],true)&&p['dns.a']==='127.0.0.1'),'Consulta y respuesta A del nombre único solicitado por Chrome',dns,'cases.dns; trafico-dns.pcapng',data.dnsMode?'DNS viaja por HTTPS hacia el resolvedor local; TShark usa únicamente las claves del perfil temporal para leer la consulta.':'La resolución usa la pila DNS del navegador/sistema. Se documenta su asociación con la navegación, no una API DNS de JavaScript.');
  add('TCP',!!c.http4?.ok,stream.some(p=>flag(p['tcp.flags.syn'],true)&&flag(p['tcp.flags.ack'],false))&&stream.some(p=>flag(p['tcp.flags.syn'],true)&&flag(p['tcp.flags.ack'],true)),'SYN y SYN/ACK del flujo HTTP correlacionado',stream.filter(p=>flag(p['tcp.flags.syn'],true)),'cases.http4; trafico-local.pcapng');
  add('UDP',!!c.webrtc?.ok&&candidates.some((s:any)=>s.protocol==='udp'),udp.length>0,'Candidatos WebRTC sobre UDP y datagramas en sus puertos',udp,'cases.webrtc.value.statsA; trafico-local.pcapng');
  add('IPv4',c.http4?.ok&&c.http4.value.direccion==='127.0.0.1',!!httpRequest?.['ip.src'],'Dirección del navegador/servidor y cabecera IPv4 de la solicitud',[...(httpRequest?[httpRequest]:[])],'cases.http4; trafico-local.pcapng');
@@ -63,9 +66,10 @@ export async function validate(dir:string){
  add('SCTP',rtc?.sctpState==='connected'&&rtc.sent===rtc.received&&/a=sctp-port:/m.test(rtc.localSdp),dtls.length>0,'RTCSctpTransport conectado y mensaje entregado sobre el transporte DTLS capturado',dtls,'cases.webrtc.value.sctpState/sent/received/localSdp; trafico-local.pcapng','La presencia de SCTP se verifica en la API del navegador y la entrega real; no se afirma haber descifrado SCTP en Wireshark.');
  add('SRTP',transport?.srtpCipher==='SRTP_AES128_CM_HMAC_SHA1_80'&&rtc?.statsB?.some((s:any)=>s.type==='inbound-rtp'&&mediaSSRC.has(s.ssrc)&&s.packetsReceived>0),srtp.length>0,'Cifrado SRTP negociado, recepción de vídeo y SSRC coincidente en cabecera RTP visible',srtp,'cases.webrtc.value.statsA/statsB; trafico-local.pcapng','El contenido multimedia permanece cifrado; no se confunde el perfil SRTP con un segundo protocolo RTP.');
  add('SRTCP',transport?.srtpCipher==='SRTP_AES128_CM_HMAC_SHA1_80'&&rtc?.statsA?.some((s:any)=>s.type==='remote-inbound-rtp'&&s.roundTripTimeMeasurements>0),srtcp.length>0,'Informes RTCP recibidos y paquetes de control con índice SRTCP y bit E activo',srtcp,'cases.webrtc.value.statsA; trafico-local.pcapng','Se valida la estructura protegida con etiqueta HMAC-SHA1 de 80 bits del perfil negociado; no se descifra el informe.');
- const report={date:new Date().toISOString(),browser:data.browser,passed:rows.filter(row=>row.verified).length,total:15,integrity,issues,executionErrors:data.errors,rows};
+ const selected=options.only?rows.filter(row=>options.only!.includes(row.protocol)):rows;
+ const report={date:new Date().toISOString(),browser:data.browser,passed:selected.filter(row=>row.verified).length,total:selected.length,integrity,issues,executionErrors:data.errors,rows:selected};
  await writeFile(dir+'/validacion.json',JSON.stringify(report,null,2));
- const md=['# Validación de protocolos','',`Resultado: **${report.passed}/15**. Integridad de los archivos: **${integrity?'correcta':'pendiente o incorrecta'}**.`,'',`Navegador: ${data.browser?.name||'sin ejecutar'} ${data.browser?.version||''}.`,'','| Protocolo | Resultado | Criterio | Evidencia |','|---|---|---|---|',...rows.map(row=>`| ${row.protocol} | ${row.verified?'Verificado':'Pendiente'} | ${row.criteria} | ${row.evidence}; tramas ${row.frames.join(', ')||'no disponibles'} |`),'','## Límites de la evidencia','',...rows.filter(row=>row.limitation).map(row=>`- **${row.protocol}:** ${row.limitation}`),'','## Incidencias','',...[...issues,...(data.errors||[])].map(error=>'- '+error),'','La validación exige evidencias del navegador y del tráfico. Las tramas se refieren al archivo indicado en cada fila. Los hashes detectan cambios respecto del manifiesto de esta ejecución; no son una firma de autoría.',''];
+ const md=['# Validación de protocolos','',`Resultado: **${report.passed}/${report.total}**. Integridad de los archivos: **${integrity?'correcta':'pendiente o incorrecta'}**.`,'',`Navegador: ${data.browser?.name||'sin ejecutar'} ${data.browser?.version||''}.`,'','| Protocolo | Resultado | Criterio | Evidencia |','|---|---|---|---|',...selected.map(row=>`| ${row.protocol} | ${row.verified?'Verificado':'Pendiente'} | ${row.criteria} | ${row.evidence}; tramas ${row.frames.join(', ')||'no disponibles'} |`),'','## Límites de la evidencia','',...selected.filter(row=>row.limitation).map(row=>`- **${row.protocol}:** ${row.limitation}`),'','## Incidencias','',...[...issues,...(data.errors||[])].map(error=>'- '+error),'','La validación exige evidencias del navegador y del tráfico. Las tramas se refieren al archivo indicado en cada fila. Los hashes detectan cambios respecto del manifiesto de esta ejecución; no son una firma de autoría.',''];
  await writeFile(dir+'/VALIDACION.md',md.join('\n'));
  return report;
 }
