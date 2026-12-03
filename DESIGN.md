@@ -6,10 +6,10 @@ Pantalla operativa de un trabajo académico. El usuario ejecuta comunicaciones r
 
 | Color | Hex | Función |
 |---|---|---|
-| Azul profundo | `#102331` | Fondo del laboratorio y tinta de acciones claras |
-| Blanco niebla | `#EDF3F2` | Texto principal |
-| Turquesa | `#56D6BE` | Acción principal, mensajes y resultados correctos |
-| Ámbar | `#E9B96F` | Errores o situaciones que requieren revisión |
+| Blanco frío | `#F5F6F8` | Fondo del laboratorio y texto sobre acciones azules |
+| Grafito | `#202938` | Texto principal y geometría de la red |
+| Azul tinta | `#3459A6` | Acción principal, mensajes y resultados correctos |
+| Cobre | `#9C552D` | Errores o situaciones que requieren revisión |
 
 Paneles, divisores y texto secundario se derivan mediante `color-mix` de estos cuatro colores. No hay una quinta base cromática. La paleta vive en `public/tokens.css`.
 

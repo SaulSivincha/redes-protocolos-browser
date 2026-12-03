@@ -1,6 +1,6 @@
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · redesign: full · v2.0.0
- * idea: conexiones abstractas junto a resultados reales del navegador · posture: restrained · axes: dark/geometric-sans/cool
- * paper: azul de laboratorio · accent: turquesa de actividad · display: Space Grotesk · body: Space Grotesk
+ * idea: conexiones abstractas junto a resultados reales del navegador · posture: restrained · axes: light/geometric-sans/cool
+ * paper: blanco frío · accent: azul tinta · display: Space Grotesk · body: Space Grotesk
  * nav: dos destinos del laboratorio · signature: topología animada y consola operativa · states: loading, empty, error, full */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, se evitó un panel de métricas y se dejó una única escena abstracta */
 /* Hallmark · waive 47b · una consola con comandos y respuestas reales del navegador · la consola operativa es un requisito explícito del laboratorio */
@@ -9,7 +9,7 @@
 @font-face { font-family: 'Space Grotesk'; src: url('./assets/space-grotesk-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
 @font-face { font-family: 'IBM Plex Mono'; src: url('./assets/ibm-plex-mono-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--color-rule-2) var(--color-paper); }
-html { overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: var(--space-lg); color-scheme: dark; }
+html { overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: var(--space-lg); color-scheme: light; }
 body { overflow-x: clip; margin: 0; background: var(--color-paper); color: var(--color-ink); font: 400 var(--text-md)/1.6 var(--font-body); font-synthesis: none; }
 ::selection { background: var(--color-accent); color: var(--color-paper); }
 a { color: inherit; text-underline-offset: 5px; }

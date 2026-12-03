@@ -1,14 +1,14 @@
 /* Hallmark · tokens: cuatro colores base y mezclas derivadas · scope: app · v2.0.0 */
 :root {
- --color-paper: #102331;
- --color-ink: #edf3f2;
- --color-accent: #56d6be;
- --color-warning: #e9b96f;
+ --color-paper: #f5f6f8;
+ --color-ink: #202938;
+ --color-accent: #3459a6;
+ --color-warning: #9c552d;
  --color-paper-2: color-mix(in srgb, var(--color-paper), var(--color-ink) 4%);
  --color-paper-3: color-mix(in srgb, var(--color-paper), var(--color-ink) 8%);
  --color-console: color-mix(in srgb, var(--color-paper), var(--color-ink) 2%);
  --color-ink-2: color-mix(in srgb, var(--color-paper), var(--color-ink) 78%);
- --color-muted: color-mix(in srgb, var(--color-paper), var(--color-ink) 64%);
+ --color-muted: color-mix(in srgb, var(--color-paper), var(--color-ink) 72%);
  --color-rule: color-mix(in srgb, var(--color-paper), var(--color-ink) 16%);
  --color-rule-2: color-mix(in srgb, var(--color-paper), var(--color-ink) 35%);
  --color-accent-ink: var(--color-paper);
