@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TCP, mensaje a mensaje — Muestra GSAP</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./tcp-gsap.css">
+<script src="./vendor/gsap/gsap.min.js" defer></script><script src="./vendor/gsap/DrawSVGPlugin.min.js" defer></script><script src="./vendor/gsap/MotionPathPlugin.min.js" defer></script><script src="./tcp-gsap.js" defer></script>
+</head>
+<body>
+<div class="tcp-shell">
+<header class="tcp-header"><a href="/" class="tcp-back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m9 4-6 6 6 6M3 10h14"/></svg>Laboratorio de protocolos</a><span>TCP</span></header>
+<main>
+<section class="tcp-intro"><h1>TCP, mensaje a mensaje.</h1><p>Antes de enviar una página, dos extremos acuerdan cómo empezar a comunicarse.</p></section>
+<div class="tcp-layout">
+<section class="tcp-board" aria-label="Escena animada de comunicación TCP">
+<div class="tcp-toolbar"><button id="tcp-play" class="button primary" type="button" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 9 6-9 6Z"/></svg><span>Reproducir</span></button><button id="tcp-reset" class="text-button" type="button">Reiniciar</button></div>
+<div class="tcp-endpoints"><div><h2>Navegador</h2><code id="tcp-client-state">CLOSED</code></div><div><h2>Servidor</h2><code id="tcp-server-state">LISTEN</code></div></div>
+<div class="tcp-scene">
+<p id="tcp-link-state" class="tcp-link-state">Sin conexión TCP</p>
+<svg id="tcp-diagram" class="tcp-diagram" viewBox="0 0 900 300" role="img" aria-labelledby="tcp-svg-title tcp-svg-desc">
+<title id="tcp-svg-title">Navegador y servidor intercambiando mensajes para establecer TCP</title><desc id="tcp-svg-desc">Los segmentos SYN, SYN más ACK y ACK viajan por un enlace entre dos equipos. Los estados cambian al recibir los mensajes. Tras establecer TCP, el navegador envía HTTP. Valores ilustrativos.</desc>
+<path class="tcp-link-base" d="M185 150H715"/>
+<path id="tcp-link-active" class="tcp-link-active" d="M185 150H715"/>
+<g class="tcp-routes" aria-hidden="true"><path id="tcp-path-1" d="M285 150H615"/><path id="tcp-path-2" d="M615 150H285"/><path id="tcp-path-3" d="M285 150H615"/><path id="tcp-path-4" d="M285 150H615"/></g>
+<circle id="tcp-client-halo" class="tcp-device-halo" cx="125" cy="150" r="72"/><circle id="tcp-server-halo" class="tcp-device-halo" cx="775" cy="150" r="72"/>
+<g class="tcp-device tcp-client-device" transform="translate(125 150)"><circle class="tcp-device-disc" r="69"/><rect class="tcp-device-outline" x="-45" y="-35" width="90" height="61" rx="5"/><path class="tcp-device-outline" d="M-20 47H20M0 26V47"/><path class="tcp-screen-detail" d="M-30-17H-6M-30-3H25M-30 11H13"/></g>
+<g class="tcp-device tcp-server-device" transform="translate(775 150)"><circle class="tcp-device-disc" r="69"/><rect class="tcp-device-outline" x="-32" y="-47" width="64" height="94" rx="5"/><path class="tcp-device-outline" d="M-19-16H19M-19 16H19"/><circle class="tcp-server-indicator" cx="-17" cy="-31" r="3"/><circle class="tcp-server-indicator" cx="-17" cy="0" r="3"/><circle class="tcp-server-indicator" cx="-17" cy="31" r="3"/></g>
+<g id="tcp-packet" class="tcp-packet"><title>Mensaje que representa un segmento TCP</title><rect class="tcp-packet-bounds" x="-95" y="-24" width="190" height="48"/><circle class="tcp-message-disc" cx="-65" cy="0" r="22"/><path class="tcp-message-icon" d="M-78-9H-52V9H-78ZM-78-9-65 1-52-9"/><text id="tcp-packet-name" x="26" y="8" text-anchor="middle">SYN</text></g>
+</svg>
+
+</div>
+
+<div class="tcp-scrubber"><label for="tcp-progress">Recorrer la secuencia</label><output id="tcp-time" for="tcp-progress">00:00 / 00:22</output><input id="tcp-progress" type="range" min="0" max="22" value="0" step="0.01" aria-label="Recorrer la secuencia animada"></div>
+
+</section>
+<aside class="tcp-story" aria-label="Explicación de la secuencia">
+<nav class="tcp-chapters" aria-label="Etapas de la animación"><button type="button" data-chapter="0" aria-current="step">Inicio</button><button type="button" data-chapter="1">SYN</button><button type="button" data-chapter="2">SYN + ACK</button><button type="button" data-chapter="3">ACK</button><button type="button" data-chapter="4">HTTP</button></nav>
+<div id="tcp-narration" aria-live="polite"><p id="tcp-section" hidden>Antes del primer mensaje</p><h2 id="tcp-title">La conexión todavía no existe.</h2><p id="tcp-detail">El navegador quiere comunicarse con un servidor que está escuchando. TCP necesita acordar los números de secuencia de ambos extremos.</p></div>
+<details class="tcp-technical"><summary>Ver detalle técnico</summary><p id="tcp-wire-detail" class="tcp-wire-detail">Cada extremo tiene su propia secuencia de bytes.</p><dl class="tcp-fields"><div><dt>Cliente</dt><dd id="tcp-field-a">Inicio de secuencia: 100</dd></div><div><dt>Servidor</dt><dd id="tcp-field-b">Inicio de secuencia: 500</dd></div></dl><p id="tcp-insight" class="tcp-insight">Cada extremo tiene su propia secuencia de bytes.</p><section class="tcp-history" aria-labelledby="tcp-history-title"><div class="tcp-history-heading"><h2 id="tcp-history-title">Intercambios completados</h2><span id="tcp-history-count">0 de 4</span></div>
+<div class="tcp-history-content"><p id="tcp-history-empty">Los mensajes aparecerán aquí al llegar a su destino.</p>
+<ol><li id="tcp-row-1"><strong>SYN</strong><span>Navegador a servidor</span><code>SEQ 100</code></li><li id="tcp-row-2"><strong>SYN + ACK</strong><span>Servidor a navegador</span><code>SEQ 500 / ACK 101</code></li><li id="tcp-row-3"><strong>ACK</strong><span>Navegador a servidor</span><code>SEQ 101 / ACK 501</code></li><li id="tcp-row-4" class="tcp-data"><strong>HTTP GET</strong><span>Navegador a servidor</span><code>Datos de aplicación</code></li></ol></div></section><p class="tcp-footnote">Secuencia ilustrativa, sin escala temporal. SEQ y ACK son valores de ejemplo.</p></details>
+<div class="tcp-story-bottom"><button id="tcp-next" class="text-button" type="button">Ver el siguiente intercambio<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button><span id="tcp-motion-status">Puedes reproducir o recorrer cada intercambio.</span></div>
+</aside>
+</div>
+<p class="tcp-scope">Animación explicativa; no representa una captura de tráfico. <a href="https://www.rfc-editor.org/rfc/rfc9293.html#section-3.5" target="_blank" rel="noopener">Referencia técnica: RFC 9293, §3.5</a>.</p>
+<noscript><p>El historial muestra los mensajes de la secuencia completa. Activa JavaScript para reproducir la animación.</p></noscript>
+</main>
+</div>
+</body>
+</html>

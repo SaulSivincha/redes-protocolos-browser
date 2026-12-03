@@ -1,0 +1,5 @@
+GSAP 3.15.1, DrawSVGPlugin y MotionPathPlugin.
+Archivos de distribución originales del paquete npm gsap; se conservan sus cabeceras de autoría y licencia.
+Copyright GreenSock / GSAP. Licencia Standard: https://gsap.com/standard-license/
+Fuente y versión reproducible: package-lock.json, paquete gsap.
+Estos archivos se sirven localmente para que la muestra no dependa de una CDN.
