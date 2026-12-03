@@ -29,11 +29,57 @@
     $('prepared-dialog-image').src = $('prepared-image').src;
     $('prepared-dialog-image').alt = $('prepared-image').alt;
   }
-  function enlarge() { if (!records.length) return; updateDialog(); $('prepared-dialog').showModal(); }
+  const dialog = $('prepared-dialog');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let closing = false, opener;
+  function origin() {
+    const preview = $('prepared-image').getBoundingClientRect();
+    // Medir el destino en reposo: la escena conserva su geometría durante toda la transición.
+    const width = dialog.offsetWidth, height = dialog.offsetHeight;
+    const left = (innerWidth - width) / 2, top = (innerHeight - height) / 2;
+    return { x: preview.left + preview.width / 2 - left - width / 2,
+      y: preview.top + preview.height / 2 - top - height / 2,
+      scale: Math.min(preview.width / width, preview.height / height, 1) };
+  }
+  function resetMotion() {
+    window.gsap?.killTweensOf(dialog);
+    dialog.classList.remove('prepared-dialog-motion');
+    window.gsap?.set(dialog, { clearProps: 'transform,opacity,--prepared-backdrop-opacity' });
+  }
+  function finishClose() {
+    dialog.close(); resetMotion(); closing = false;
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
+  }
+  function enlarge(event) {
+    if (!records.length || dialog.open) return;
+    opener = event.currentTarget; closing = false; updateDialog(); resetMotion(); dialog.showModal();
+    if (reduced.matches || !window.gsap) return;
+    dialog.classList.add('prepared-dialog-motion');
+    gsap.fromTo(dialog, { ...origin(), opacity: .25, '--prepared-backdrop-opacity': 0 },
+      { x: 0, y: 0, scale: 1, opacity: 1, '--prepared-backdrop-opacity': 1,
+        duration: .46, ease: 'power3.inOut', onComplete: () => dialog.classList.remove('prepared-dialog-motion') });
+  }
+  function close() {
+    if (!dialog.open || closing) return;
+    closing = true;
+    if (reduced.matches || !window.gsap) { finishClose(); return; }
+    gsap.killTweensOf(dialog); dialog.classList.add('prepared-dialog-motion');
+    gsap.to(dialog, { ...origin(), opacity: 0, '--prepared-backdrop-opacity': 0,
+      duration: .24, ease: 'power2.inOut', onComplete: finishClose });
+  }
   $('prepared-enlarge').addEventListener('click', enlarge);
   $('prepared-fullscreen').addEventListener('click', enlarge);
-  $('prepared-close').addEventListener('click', () => $('prepared-dialog').close());
-  $('prepared-dialog').addEventListener('click', event => { if (event.target === $('prepared-dialog')) { const rect = event.target.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) event.target.close(); } });
+  $('prepared-close').addEventListener('click', close);
+  dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) close();
+  });
+  reduced.addEventListener('change', () => {
+    if (!reduced.matches || !dialog.open) return;
+    if (closing) finishClose(); else resetMotion();
+  });
   $('wireshark-protocol').addEventListener('change', event => show(event.target.value));
   document.addEventListener('lab:protocol-selected', event => show(event.detail));
   $('prepared-image').addEventListener('error', () => { $('prepared-loading').hidden = false; $('prepared-loading').textContent = 'No se pudo cargar esta imagen. Recarga la página o elige otro protocolo.'; $('prepared-figure').hidden = true; $('prepared-actions').hidden = true; });
