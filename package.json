@@ -3,15 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Verificaci\u00f3n reproducible de protocolos utilizados por navegadores",
+  "description": "Verificación reproducible de protocolos utilizados por navegadores",
   "scripts": {
     "doctor": "tsx src/doctor.ts",
     "pilot": "tsx src/pilot.ts",
     "typecheck": "tsc --noEmit",
     "dev": "tsx src/serve.ts",
+    "review:ui": "tsx src/review-ui.ts",
     "probe:extra": "tsx src/probe-extra.ts",
     "verify": "tsx src/suite.ts",
-    "validate": "tsx src/validate-cli.ts"
+    "validate": "tsx src/validate-cli.ts",
+    "review:evidence": "tsx src/review-evidence.ts"
   },
   "devDependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.0",

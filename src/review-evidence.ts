@@ -1,0 +1,16 @@
+import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { validate } from './validate.js';
+const last=(await readdir('evidencias')).filter(name=>name.startsWith('verificacion-')).sort().at(-1);
+const source=process.argv[2]||(last?'evidencias/'+last:undefined);
+if(!source)throw new Error('Primero ejecuta npm run verify.');
+const baseline=await validate(resolve(source));
+if(baseline.passed!==15)throw new Error('La ejecución de referencia debe verificar los 15 protocolos.');
+const target=resolve('.local','evidence-integrity-'+Date.now());await mkdir(target,{recursive:true});
+await cp(resolve(source),target,{recursive:true});
+const result=JSON.parse(await readFile(target+'/resultado.json','utf8'));
+result.browser.version='alterado-solo-en-copia-de-prueba';
+await writeFile(target+'/resultado.json',JSON.stringify(result,null,2));
+const rejected=await validate(target);
+if(rejected.integrity||rejected.passed!==0||!rejected.issues.some(issue=>issue.includes('resultado.json')))throw new Error('El validador aceptó datos alterados.');
+console.log('OK: referencia 15/15; copia alterada rechazada por integridad. Originales conservados.');
