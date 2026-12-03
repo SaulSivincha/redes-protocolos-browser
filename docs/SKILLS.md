@@ -11,9 +11,11 @@ La comparación de animación utilizó estrellas del repositorio, no de una skil
 ## Verificación del diseño
 
 - Hallmark: revisión estática y renderizada de HTML, estilos y tokens, tanto desde archivo como desde la URL local. Última ejecución: 0 FAIL, 0 REFLEX, 0 WARN.
-- Playwright: comandos HTTP/WebSocket/WebRTC reales, pausa, movimiento reducido, exportación y ausencia de desbordamiento horizontal en 320/390/1440/1920 px.
+- Playwright: los 15 botones individuales con captura real, tabla y detalle de tramas, descarga pcapng, permisos de sesión y exclusión de capturas simultáneas. También pausa, movimiento reducido, exportación y ausencia de desbordamiento horizontal en móvil/escritorio.
 - Impeccable: filmstrips normal/reducido y reportes en `.local/motion/`. El medidor advierte que canvas y temporizadores requieren inspección visual; no se presenta como un benchmark de rendimiento.
 - Revisor independiente autorizado por las instrucciones de las skills: disposición `ship`, sin arreglos materiales. Evidencia revisada: escritorio, móvil y ambos filmstrips.
 - El detector de Impeccable señaló Space Grotesk como una fuente frecuente. Se conservó como elección geométrica para esta pantalla; no es un defecto de legibilidad ni una afirmación de exclusividad.
 
 Las capturas de revisión son artefactos locales de desarrollo, no evidencia final de los 15 protocolos.
+
+La ampliación de controles conserva el sistema visual existente. Su revisión Hallmark renderizada terminó sin fallos, advertencias ni reflexes; las evidencias técnicas individuales se documentan por separado en [VALIDACION-INDIVIDUAL.md](VALIDACION-INDIVIDUAL.md).

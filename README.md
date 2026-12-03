@@ -4,7 +4,7 @@ Trabajo final de Redes y Comunicación de Datos, 2026B. Laboratorio local con Ty
 
 ## Estado actual
 
-**15/15 protocolos verificados en una ejecución completa con Chrome 153.0.8010.36 y TShark 4.7.4.** Las pruebas generaron tráfico real y el validador contrastó los registros del navegador con sus paquetes. La interfaz y la exportación JSON también pasaron sus comprobaciones.
+**15/15 protocolos verificados en una ejecución completa con Chrome 153.0.8010.36 y TShark 4.7.4.** Las pruebas generaron tráfico real y el validador contrastó los registros del navegador con sus paquetes. Los 15 botones individuales también pasaron una revisión completa: cada uno generó su propia ejecución, correlacionó navegador y paquetes y mostró sus tramas en la interfaz. Ver [validación individual](docs/VALIDACION-INDIVIDUAL.md).
 
 Ver [criterios, tramas y límites por protocolo](docs/VALIDACION.md). SCTP se demuestra mediante la API del navegador y su transporte DTLS; no se afirma haber descifrado su contenido en Wireshark. Los perfiles multimedia protegidos se verifican con sus campos visibles y el cifrado negociado.
 
@@ -12,7 +12,7 @@ Ver [criterios, tramas y límites por protocolo](docs/VALIDACION.md). SCTP se de
 
 ## Preparación
 
-Requisitos: Linux con loopback IPv6, Node.js 24, npm, Google Chrome, OpenSSL, Docker en ejecución y Wireshark/TShark/dumpcap. Para DNS se usa un nombre único de sslip.io, por lo que esa prueba requiere resolución DNS externa. Los demás servicios de prueba se ejecutan localmente.
+Requisitos: Linux con loopback IPv6, Node.js 24, npm, Google Chrome, OpenSSL, Docker en ejecución y Wireshark/TShark/dumpcap. DNS usa un nombre único de la zona reservada `redes.test` y un resolvedor DNS sobre HTTPS local configurado sólo en el perfil temporal de Chrome. Las pruebas no dependen de un resolvedor externo. Docker necesita tener disponibles las imágenes de Caddy y coturn; la primera descarga requiere Internet.
 
 ```bash
 npm ci
@@ -35,7 +35,23 @@ El segundo comando se ejecuta sólo si la cuenta no pertenece aún al grupo. El 
 npm run dev
 ```
 
-Abrir `http://127.0.0.1:4173`. La página incluye una animación conceptual de red, consola funcional y controles para HTTP, WebSocket y WebRTC. Los resultados aparecen también en DevTools y se pueden exportar a JSON.
+Abrir `http://127.0.0.1:4173`. Hay un botón para cada protocolo: HTTP, DNS, TCP, UDP, IPv4, IPv6, TLS, WebSocket, QUIC, STUN, TURN, DTLS, SCTP, SRTP y SRTCP.
+
+1. Elegir un protocolo. «Mostrar Chrome de prueba» permite ver el navegador temporal que ejecuta la comunicación.
+2. El servidor inicia dumpcap, prepara el escenario y controla Chrome con Playwright. La consola de la página muestra los comandos reales y sus salidas.
+3. Al terminar, TShark analiza la captura y el validador contrasta el resultado de Chrome con las tramas. Sólo se verifica el protocolo elegido, aunque su escenario utilice otros.
+4. El panel muestra el criterio, resultado del navegador, tramas y límites. Pulsar un número de trama muestra sus campos.
+5. «Abrir en Wireshark» abre esa misma captura con el filtro de sus tramas y la configuración de descifrado disponible. También se pueden descargar la captura, los campos TSV y la validación JSON.
+
+La consola admite `await lab.probar('DNS')`; también funciona desde DevTools. Se ejecuta una prueba por vez. La página llama a una API local con catálogo cerrado y token de sesión, sin aceptar comandos de terminal arbitrarios. El panel y el Chrome temporal son ventanas distintas: el primero controla y presenta; el segundo genera el tráfico.
+
+Cada botón crea `evidencias/individual-ID/` con datos, captura, claves temporales, imagen del navegador, manifiesto, validación y `comandos.json`. Los resultados de la sesión se pueden exportar a JSON. El historial de la API permanece en memoria hasta reiniciar el servidor; las evidencias quedan guardadas en disco.
+
+También se puede ejecutar un protocolo desde terminal:
+
+```bash
+npm run demonstrate -- dns --headed
+```
 
 La animación no representa paquetes capturados. Tiene pausa y variante de movimiento reducido. Fuentes y recursos son locales para no introducir tráfico de proveedores externos durante las pruebas.
 
@@ -55,7 +71,7 @@ El ejecutor:
 
 1. Inicia servidores HTTP, IPv6 y HTTPS/HTTP2 en puertos libres de loopback.
 2. Inicia Caddy y coturn en contenedores temporales con imágenes fijadas por digest; los servicios se ligan a 127.0.0.1.
-3. Inicia capturas de loopback y DNS si el usuario dispone del permiso requerido.
+3. Inicia capturas de loopback, incluida la comunicación con el resolvedor DNS local, si el usuario dispone del permiso requerido.
 4. Abre un Chrome temporal y realiza las pruebas con mensajes y nombres únicos.
 5. Cierra navegador, capturas y contenedores, guarda datos originales y genera la validación.
 
@@ -69,7 +85,7 @@ Cada ejecución crea `evidencias/verificacion-ID/`:
 |---|---|
 | `resultado.json` | Versión de Chrome, tiempos, observaciones CDP, datos y estadísticas reales |
 | `trafico-local.pcapng` | Tráfico de las pruebas locales |
-| `trafico-dns.pcapng` | Tráfico DNS durante el experimento; el validador selecciona el nombre único |
+| `trafico-dns.pcapng` | DNS sobre HTTPS local; TShark lee la consulta usando las claves TLS del perfil temporal |
 | `*.pcapng.tsv` | Campos extraídos por TShark |
 | `manifest.json` | Hashes de los archivos originales |
 | `validacion.json` / `VALIDACION.md` | Criterios, tramas, resultados y límites por protocolo |
@@ -98,10 +114,11 @@ Con `npm run dev` en ejecución:
 
 ```bash
 npm run review:ui
+npm run review:individual
 npm run review:evidence
 ```
 
-`review:ui` comprueba pruebas básicas, controles, exportación, animación, pausa, movimiento reducido y ausencia de desbordamiento horizontal en móvil/escritorio. Artefactos en `.local/ui-review/`. `review:evidence` parte de una ejecución 15/15 y comprueba que el validador rechaza una copia alterada de los resultados.
+`review:ui` ejecuta HTTP, WebSocket y SRTP desde sus botones. `review:individual` ejecuta los 15 y comprueba evidencia, tabla de tramas, detalle, descarga pcapng, exclusión de capturas simultáneas, permisos de sesión, exportación, animación, pausa, movimiento reducido y vistas de 320/390/1920 px. Artefactos en `.local/ui-review/` o `.local/individual-review/`. Añadir `-- --open-wireshark` prueba también su apertura desde el botón. `review:evidence` parte de una ejecución 15/15 y comprueba que el validador rechaza una copia alterada de los resultados.
 
 ## Documentación
 

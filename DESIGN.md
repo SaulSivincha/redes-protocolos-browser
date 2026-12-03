@@ -17,7 +17,7 @@ Paneles, divisores y texto secundario se derivan mediante `color-mix` de estos c
 
 Space Grotesk 400/500 para la interfaz; IBM Plex Mono 400 exclusivamente para comandos y datos. Fuentes WOFF2 locales con sus licencias, sin peticiones a proveedores de fuentes durante las capturas del laboratorio.
 
-Cabecera con dos destinos, título breve y acción principal. Área de trabajo de dos columnas: escena abstracta de conexiones a la izquierda y consola operativa a la derecha. En móvil se apilan, conservando controles y comandos. Una franja inferior permite ejecutar pruebas individuales y exportar los resultados. La selección provisional de protocolos se distingue de los resultados de esta sesión.
+Cabecera con dos destinos, título breve y acción principal. Área de trabajo de dos columnas: escena abstracta de conexiones a la izquierda y consola operativa a la derecha. En móvil se apilan, conservando controles y comandos. Una cuadrícula de 15 controles permite ejecutar cada protocolo y exportar los resultados. Cada control muestra el estado de su prueba. Debajo aparece la evidencia de la última ejecución: resultado de Chrome, tramas seleccionables, criterio, límites y apertura en Wireshark.
 
 ## Movimiento
 
