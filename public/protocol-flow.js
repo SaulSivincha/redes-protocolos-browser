@@ -221,5 +221,5 @@
     },
     fail(message) { mode = 'failed'; root.dataset.execution = mode; playing = false; select.disabled = false; $('flow-mode').textContent = 'Prueba con incidencias'; $('flow-execution').textContent = message; schedule(); },
   };
-  choose('http'); view($('tab-animation'));
+  choose('http'); view(new URLSearchParams(location.search).get('vista') === 'wireshark' ? $('tab-wireshark') : $('tab-animation'));
 })();
