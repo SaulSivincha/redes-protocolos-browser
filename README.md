@@ -37,11 +37,13 @@ npm run dev
 
 Abrir `http://127.0.0.1:4173`. Hay un botón para cada protocolo: HTTP, DNS, TCP, UDP, IPv4, IPv6, TLS, WebSocket, QUIC, STUN, TURN, DTLS, SCTP, SRTP y SRTCP.
 
-1. Elegir un protocolo. «Mostrar Chrome de prueba» permite ver el navegador temporal que ejecuta la comunicación.
+1. Elegir un protocolo. El panel ofrece **Animación** y **Consola**. La animación presenta los participantes, mensajes y explicaciones de cada paso; la consola conserva los comandos y salidas reales. «Mostrar Chrome de prueba» permite ver el navegador temporal que ejecuta la comunicación.
 2. El servidor inicia dumpcap, prepara el escenario y controla Chrome con Playwright. La consola de la página muestra los comandos reales y sus salidas.
 3. Al terminar, TShark analiza la captura y el validador contrasta el resultado de Chrome con las tramas. Sólo se verifica el protocolo elegido, aunque su escenario utilice otros.
 4. El panel muestra el criterio, resultado del navegador, tramas y límites. Pulsar un número de trama muestra sus campos.
 5. «Abrir en Wireshark» abre esa misma captura con el filtro de sus tramas y la configuración de descifrado disponible. También se pueden descargar la captura, los campos TSV y la validación JSON.
+
+La vista Animación permite explorar los 15 protocolos sin iniciar comunicaciones, reproducir o pausar la secuencia y avanzar por pasos. Durante una prueba sus etapas siguen los eventos del ejecutor; el veredicto y las tramas proceden de la validación real. Los mensajes dibujados son una explicación sin escala temporal, no paquetes capturados en vivo. Cambiar a Consola conserva el progreso y detiene el movimiento de la vista oculta. El modo de movimiento reducido conserva los pasos con flechas estáticas.
 
 La consola admite `await lab.probar('DNS')`; también funciona desde DevTools. Se ejecuta una prueba por vez. La página llama a una API local con catálogo cerrado y token de sesión, sin aceptar comandos de terminal arbitrarios. El panel y el Chrome temporal son ventanas distintas: el primero controla y presenta; el segundo genera el tráfico.
 
@@ -54,6 +56,12 @@ npm run demonstrate -- dns --headed
 ```
 
 La animación no representa paquetes capturados. Tiene pausa y variante de movimiento reducido. Fuentes y recursos son locales para no introducir tráfico de proveedores externos durante las pruebas.
+
+## Muestra visual TCP con GSAP
+
+Abrir `http://127.0.0.1:4173/tcp-gsap.html` con el servidor iniciado. La muestra aprobada presenta navegador y servidor unidos por un enlace, mensajes que viajan entre ellos, estados TCP y una explicación breve. El historial y los números se consultan en «Ver detalle técnico». Incluye reproducción, pausa, reinicio, navegación por etapas y movimiento reducido; usa GSAP y plugins servidos localmente.
+
+Es una explicación independiente: no ejecuta pruebas ni muestra tráfico capturado. Actualmente sólo TCP tiene esta muestra GSAP. La vista Animación de la página principal conserva una primera propuesta distinta; su estilo no es la referencia para ampliar las animaciones.
 
 ## Ejecutar las pruebas de los 15 protocolos
 
@@ -115,8 +123,11 @@ Con `npm run dev` en ejecución:
 ```bash
 npm run review:ui
 npm run review:individual
+npm run review:flow
 npm run review:evidence
 ```
+
+`review:flow` recorre las 15 explicaciones y comprueba selección, reproducción, pausa, navegación por teclado, movimiento reducido, móvil y errores del ejecutor; guarda artefactos en `.local/flow-review/`.
 
 `review:ui` ejecuta HTTP, WebSocket y SRTP desde sus botones. `review:individual` ejecuta los 15 y comprueba evidencia, tabla de tramas, detalle, descarga pcapng, exclusión de capturas simultáneas, permisos de sesión, exportación, animación, pausa, movimiento reducido y vistas de 320/390/1920 px. Artefactos en `.local/ui-review/` o `.local/individual-review/`. Añadir `-- --open-wireshark` prueba también su apertura desde el botón. `review:evidence` parte de una ejecución 15/15 y comprueba que el validador rechaza una copia alterada de los resultados.
 

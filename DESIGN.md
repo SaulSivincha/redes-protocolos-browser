@@ -17,13 +17,17 @@ Paneles, divisores y texto secundario se derivan mediante `color-mix` de estos c
 
 Space Grotesk 400/500 para la interfaz; IBM Plex Mono 400 exclusivamente para comandos y datos. Fuentes WOFF2 locales con sus licencias, sin peticiones a proveedores de fuentes durante las capturas del laboratorio.
 
-Cabecera con dos destinos, título breve y acción principal. Área de trabajo de dos columnas: escena abstracta de conexiones a la izquierda y consola operativa a la derecha. En móvil se apilan, conservando controles y comandos. Una cuadrícula de 15 controles permite ejecutar cada protocolo y exportar los resultados. Cada control muestra el estado de su prueba. Debajo aparece la evidencia de la última ejecución: resultado de Chrome, tramas seleccionables, criterio, límites y apertura en Wireshark.
+Cabecera con dos destinos, título breve y acción principal. Área de trabajo de dos columnas: escena abstracta de conexiones a la izquierda y panel con pestañas Animación/Consola a la derecha. La pestaña Animación abre por defecto y explica los intercambios del protocolo seleccionado mediante participantes etiquetados, una flecha curva y un mensaje en movimiento. En móvil se apilan, conservando controles y comandos. Una cuadrícula de 15 controles permite ejecutar cada protocolo y exportar los resultados. Cada control muestra el estado de su prueba. Debajo aparece la evidencia de la última ejecución: resultado de Chrome, tramas seleccionables, criterio, límites y apertura en Wireshark.
 
 ## Movimiento
 
 Una esfera geométrica de nodos gira lentamente; mensajes recorren algunos enlaces. Es una representación conceptual, no una visualización de tráfico capturado. No se añaden contadores de paquetes ficticios.
 
 La animación se pausa con control visible, hover, foco, salida de pantalla y pestaña oculta. Con `prefers-reduced-motion: reduce` se conserva una escena estática completa. El dibujo se limita al canvas y la densidad de píxeles se limita a 2.
+
+El movimiento explicativo utiliza SVG y Web Animations API, sin dependencias adicionales. Cada mensaje recorre una curva en 1000 ms con desaceleración; cada paso permanece 3 segundos antes de avanzar. Es una secuencia finita, con pausa y avance manual. Se detiene fuera de pantalla, en una pestaña oculta del panel o del navegador. Con movimiento reducido el mensaje se conserva en destino y la flecha permanece visible; las ejecuciones reales no inician reproducción automática en ese modo.
+
+La selección de protocolo permite explorar antes de ejecutar. Al ejecutar, los pasos se habilitan según los eventos de preparación, acción y análisis del servidor. La temporización interna de los mensajes es ilustrativa. El texto aclara que no representa paquetes capturados ni tiempos de red. El veredicto y las referencias de tramas sólo aparecen a partir de una respuesta real del ejecutor; un fallo conserva su estado de incidencia.
 
 ## Estados y datos
 
@@ -32,3 +36,9 @@ Los controles muestran ejecución, éxito y error. Los comandos permitidos se ej
 ## Skills aplicadas
 
 Hallmark: pantalla de aplicación, tokens, legibilidad, foco, estados y revisión en Chrome. Impeccable: movimiento, reducción de movimiento y revisión visual independiente. Se conservan los ganchos `runWebSocket`, `runRtc`, `#media` y `#result` del piloto.
+
+## Referencia aprobada para las próximas animaciones
+
+La muestra `public/tcp-gsap.html` establece la dirección aprobada: dos equipos unidos por un enlace, símbolos de mensaje etiquetados que viajan por él y estados que cambian al recibirlos. La explicación lateral es breve; campos, números e historial quedan en «Ver detalle técnico», cerrado por defecto. Sin selector de velocidad ni rectángulo relleno como mensaje.
+
+La implementación está en `tcp-gsap.html`, `tcp-gsap.css` y `tcp-gsap.js`, con GSAP, MotionPathPlugin y DrawSVGPlugin locales. Es una muestra independiente para TCP. La primera animación de la página principal, descrita arriba, conserva su integración funcional pero su propuesta visual fue descartada como referencia. Los siguientes protocolos deben seguir la muestra GSAP adaptando sus participantes y eventos reales.
