@@ -1,97 +1,171 @@
 (() => {
+  if (!document.querySelector('#protocol-controls')) return;
   const output = document.querySelector('#console-output');
-  const raw = document.querySelector('#result');
   const state = document.querySelector('#console-state');
+  const progress = document.querySelector('#run-progress');
+  const primary = document.querySelector('#run-all');
+  const input = document.querySelector('#command-input');
+  const buttons = [...document.querySelectorAll('[data-test]')];
   const session = [];
-  let busy = false;
-  function show(command, result, kind='success') {
+  let token, catalog = [], selected = 'http', busy = false, currentJob;
+
+  function log(label, value, kind = 'info') {
     output.querySelector('.console-empty')?.remove();
-    const entry=document.createElement('div');entry.className='console-entry';
-    const line=document.createElement('div');line.className='console-command';line.textContent=command;
-    const time=document.createElement('time');time.className='console-time';time.textContent=new Date().toLocaleTimeString('es-PE',{hour12:false});line.append(time);
-    const value=document.createElement('pre');value.className='console-result '+kind;
-    value.textContent=typeof result==='string'?result:JSON.stringify(result,null,2);
-    entry.append(line,value);output.append(entry);output.scrollTop=output.scrollHeight;
-    session.push({date:new Date().toISOString(),command,result,kind});
-    raw.textContent=JSON.stringify(result,null,2);
-    console.info('[Laboratorio]',command,result);
+    const entry = document.createElement('div'); entry.className = 'console-entry';
+    const command = document.createElement('div'); command.className = 'console-command'; command.textContent = label;
+    const text = document.createElement('pre'); text.className = 'console-result ' + kind;
+    text.textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+    entry.append(command, text); output.append(entry); output.scrollTop = output.scrollHeight;
   }
-  const fail=error=>error instanceof Error?error.message:String(error);
-  const token=()=>crypto.randomUUID();
-  async function http() {
-    const nonce=token();const url=new URL('/api/echo',location.origin);url.searchParams.set('nonce',nonce);
-    const start=performance.now();const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(8000)});
-    if (!response.ok) throw new Error('HTTP '+response.status+': revisa el servidor local.');
-    const data=await response.json();if(data.nonce!==nonce)throw new Error('La respuesta no corresponde a esta solicitud.');
-    const timing=performance.getEntriesByName(url.href).at(-1);
-    return {status:response.status,protocolo:timing?.nextHopProtocol || 'Consultar captura',versionServidor:data.httpVersion,direccion:data.remoteAddress,tiempoMs:Math.round((performance.now()-start)*100)/100,nonce};
+  function lock(value) {
+    busy = value;
+    buttons.forEach(button => button.disabled = value || !token);
+    primary.disabled = value || !token;
+    document.querySelector('#command-form button').disabled = value || !token;
+    document.querySelector('#show-browser').disabled = value;
+    primary.setAttribute('aria-busy', String(value));
   }
-  window.runWebSocket=(url,message)=>new Promise((resolve,reject)=>{
-    const socket=new WebSocket(url);
-    const timer=setTimeout(()=>{socket.close();reject(new Error('WebSocket: el servidor no respondió en 8 segundos.'));},8000);
-    socket.onopen=()=>socket.send(message);
-    socket.onmessage=event=>{clearTimeout(timer);socket.close();if(event.data!==message){reject(new Error('El eco WebSocket no coincide.'));return;}const result={sent:message,received:event.data};show('await lab.websocket()', {estado:'Mensaje recibido',...result});resolve(result);};
-    socket.onerror=()=>{clearTimeout(timer);reject(new Error('WebSocket: no se pudo conectar al servidor eco.'));};
-  });
-  window.runRtc=async (options={})=>{
-    const config=options.config || {iceServers:[]};
-    const a=new RTCPeerConnection(config),b=new RTCPeerConnection(config);
-    const pendingA=[],pendingB=[],errors=[];
-    a.onicecandidate=event=>{if(event.candidate)pendingB.push(event.candidate);};
-    b.onicecandidate=event=>{if(event.candidate)pendingA.push(event.candidate);};
-    const canvas=document.querySelector('#media'),ctx=canvas.getContext('2d');
-    const css=getComputedStyle(document.documentElement);const paper=css.getPropertyValue('--color-paper').trim(),ink=css.getPropertyValue('--color-ink').trim(),accent=css.getPropertyValue('--color-accent').trim();
-    let frame=0;const animation=setInterval(()=>{ctx.fillStyle=paper;ctx.fillRect(0,0,320,180);ctx.fillStyle=accent;ctx.fillRect((frame*7)%320,0,12,180);ctx.fillStyle=ink;ctx.font='22px sans-serif';ctx.fillText('Redes '+(++frame),40,90);},100);
-    const stream=canvas.captureStream(10);for(const track of stream.getTracks())a.addTrack(track,stream);
-    const data=a.createDataChannel('prueba-redes');let sent,received,timer,exchange;
-    const delivered=new Promise((resolve,reject)=>{
-      timer=setTimeout(()=>reject(new Error('WebRTC: no se estableció comunicación en 15 segundos.')),15000);
-      b.ondatachannel=event=>{event.channel.onmessage=message=>{received=message.data;clearTimeout(timer);resolve();};};
-      data.onopen=()=>{sent='redes-'+token();data.send(sent);};
+  async function request(path, options = {}) {
+    const response = await fetch(path, {
+      ...options, headers: { 'content-type': 'application/json', 'x-lab-token': token || '', ...options.headers },
     });
-    // Evita rechazos sin manejar si la negociación falla antes de esperar la entrega.
-    delivered.catch(()=>{});
-    try {
-      await a.setLocalDescription(await a.createOffer());await b.setRemoteDescription(a.localDescription);
-      await b.setLocalDescription(await b.createAnswer());await a.setRemoteDescription(b.localDescription);
-      exchange=setInterval(()=>{
-        for(const candidate of pendingA.splice(0))a.addIceCandidate(candidate).catch(error=>errors.push(fail(error)));
-        for(const candidate of pendingB.splice(0))b.addIceCandidate(candidate).catch(error=>errors.push(fail(error)));
-      },50);
-      await delivered;await new Promise(resolve=>setTimeout(resolve,options.duration || 5000));
-      const statsA=Array.from((await a.getStats()).values()),statsB=Array.from((await b.getStats()).values());
-      const result={sent,received,errors,connectionState:a.connectionState,sctpState:a.sctp?.state,dtlsState:a.sctp?.transport.state,localSdp:a.localDescription.sdp,remoteSdp:b.localDescription.sdp,statsA,statsB};
-      const transport=statsA.find(stat=>stat.type==='transport');
-      show('await lab.webrtc()', {conexion:result.connectionState,canalSCTP:result.sctpState,DTLS:result.dtlsState,cifradoSRTP:transport?.srtpCipher,mensajeEntregado:sent===received});
-      return result;
-    } finally {clearTimeout(timer);clearInterval(exchange);clearInterval(animation);stream.getTracks().forEach(track=>track.stop());a.close();b.close();}
-  };
-  const lab={
-    http:async()=>{const result=await http();show('await lab.http()',result);return result;},
-    websocket:()=>window.runWebSocket(location.origin.replace(/^http/,'ws')+'/', 'ws-'+token()),
-    webrtc:()=>window.runRtc(),
-    entorno:()=>{const result={navegador:navigator.userAgent,origen:location.origin,contextoSeguro:isSecureContext};show('lab.entorno()',result,'info');return result;},
-  };
-  window.lab=lab;
-  async function run(name) {
-    if(busy)return;busy=true;
-    const buttons=[...document.querySelectorAll('[data-test],#run-all,#command-form button')];buttons.forEach(button=>button.disabled=true);
-    const status=document.querySelector('#state-'+name);if(status){status.textContent='Ejecutando…';status.dataset.state='running';}
-    state.textContent='Ejecutando '+name;state.dataset.state='running';document.querySelector('#run-all').setAttribute('aria-busy','true');
-    try {const result=await lab[name]();if(status){status.textContent='Correcto';status.dataset.state='success';}state.textContent='Prueba completada';state.dataset.state='success';return result;}
-    catch(error){show('await lab.'+name+'()',fail(error),'error');if(status){status.textContent='Error en la prueba';status.dataset.state='error';}state.textContent='Revisar resultado';state.dataset.state='error';}
-    finally{busy=false;buttons.forEach(button=>button.disabled=false);document.querySelector('#run-all').setAttribute('aria-busy','false');}
+    const value = await response.json();
+    if (!response.ok) throw new Error(value.error || 'No se pudo completar la solicitud al ejecutor.');
+    return value;
   }
-  document.querySelectorAll('[data-test]').forEach(button=>button.addEventListener('click',()=>{document.querySelector('#command-input').value='await lab.'+button.dataset.test+'()';run(button.dataset.test);}));
-  document.querySelector('#run-all').addEventListener('click',async()=>{for(const name of ['http','websocket','webrtc'])await run(name);});
-  document.querySelector('#command-form').addEventListener('submit',event=>{
-    event.preventDefault();const text=document.querySelector('#command-input').value.trim();
-    const match=/^(?:await\s+)?lab\.(http|websocket|webrtc|entorno)\(\);?$/.exec(text);
-    if(!match){show(text,'Comando no disponible. Usa lab.http(), lab.websocket(), lab.webrtc() o lab.entorno().','error');return;}
-    run(match[1]);
+  function select(id) {
+    selected = id;
+    const protocol = catalog.find(item => item.id === id);
+    buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.test === id)));
+    primary.querySelector('span').textContent = 'Demostrar ' + (protocol?.name || id);
+    input.value = "await lab.probar('" + (protocol?.name || id) + "')";
+  }
+  function showEvidence(job) {
+    const result = job.result;
+    if (!result) return;
+    currentJob = job;
+    const panel = document.querySelector('#evidence-panel'); panel.hidden = false;
+    panel.dataset.state = job.state;
+    document.querySelector('#evidence-title').textContent = 'Evidencia de ' + result.protocol;
+    document.querySelector('#evidence-verdict').textContent = result.verified ? 'Verificado' : job.state === 'failed' ? 'Prueba fallida' : 'Evidencia insuficiente';
+    document.querySelector('#evidence-criteria').textContent = result.validation.criteria;
+    document.querySelector('#evidence-checks').textContent = 'Navegador: ' + (result.validation.browser ? 'coincide' : 'sin confirmar') + ' | Paquetes: ' + (result.validation.packets ? 'coinciden' : 'sin confirmar') + ' | Integridad: ' + (result.integrity ? 'correcta' : 'sin confirmar');
+    document.querySelector('#evidence-browser').textContent = result.browser ? result.browser.name + ' ' + result.browser.version : 'No se pudo abrir Chrome.';
+    document.querySelector('#browser-evidence').textContent = JSON.stringify(result.browserEvidence, null, 2);
+    document.querySelector('#browser-screenshot').href = job.artifacts.screenshot;
+    const rows = document.querySelector('#packet-rows'); rows.replaceChildren();
+    for (const packet of result.packets) {
+      const row = document.createElement('tr');
+      const number = document.createElement('td');
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'frame-button'; button.textContent = packet['frame.number'];
+      button.setAttribute('aria-label', 'Ver campos de la trama ' + packet['frame.number']);
+      button.addEventListener('click', () => {
+        document.querySelector('#packet-detail').textContent = JSON.stringify(packet, null, 2);
+        document.querySelector('#packet-detail').closest('details').open = true;
+      });
+      number.append(button); row.append(number);
+      const source = packet['ip.src'] || packet['ipv6.src'] || '';
+      const destination = packet['ip.dst'] || packet['ipv6.dst'] || '';
+      for (const text of [packet['frame.protocols'], source, destination]) { const cell = document.createElement('td'); cell.textContent = text; row.append(cell); }
+      rows.append(row);
+    }
+    document.querySelector('#packet-empty').hidden = result.packets.length !== 0;
+    document.querySelector('#packet-detail').textContent = result.packets.length ? JSON.stringify(result.packets[0], null, 2) : 'No hay tramas suficientes para confirmar el criterio.';
+    const note = document.querySelector('#evidence-limitation'); note.hidden = !result.validation.limitation; note.textContent = result.validation.limitation || '';
+    const errors = document.querySelector('#evidence-errors'); errors.hidden = result.errors.length === 0; errors.textContent = result.errors.join('\n');
+    document.querySelector('#download-capture').href = job.artifacts.capture;
+    document.querySelector('#download-fields').href = job.artifacts.fields;
+    document.querySelector('#download-report').href = job.artifacts.report;
+    document.querySelector('#open-wireshark').disabled = result.packets.length === 0;
+    document.querySelector('#wireshark-feedback').textContent = '';
+    document.querySelector('#result').textContent = JSON.stringify(job.result, null, 2);
+  }
+  async function watch(id, protocol) {
+    let seen = 0;
+    for (;;) {
+      const job = await request('/api/runs/' + id);
+      for (const event of job.events.slice(seen)) {
+        const label = event.kind === 'command' ? 'Terminal' : event.kind === 'browser' ? 'Chrome' : event.kind === 'check' ? 'Comprobación' : event.kind === 'stage' ? 'Progreso' : event.kind === 'stderr' ? 'Salida stderr' : 'Salida';
+        log(label, event.text, event.kind === 'check' && job.state === 'verified' ? 'success' : 'info');
+      }
+      seen = job.events.length;
+      progress.textContent = job.stage;
+      if (job.state !== 'running') {
+        showEvidence(job);
+        session.push(job);
+        const status = document.querySelector('#state-' + protocol.id);
+        status.textContent = job.state === 'verified' ? 'Verificado' : job.state === 'failed' ? 'Falló' : 'Sin confirmar';
+        status.dataset.state = job.state === 'verified' ? 'success' : 'error';
+        state.textContent = protocol.name + ': ' + status.textContent;
+        state.dataset.state = job.state === 'verified' ? 'success' : 'error';
+        if (!job.result) log('Error de ejecución', job.events.at(-1)?.text || job.stage, 'error');
+        return job;
+      }
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+  }
+  async function run(id) {
+    if (busy) return;
+    const protocol = catalog.find(item => item.id === id);
+    if (!protocol) throw new Error('Elige uno de los 15 protocolos de la lista.');
+    select(id); lock(true);
+    document.querySelector('#evidence-panel').hidden = true;
+    currentJob = undefined;
+    const status = document.querySelector('#state-' + id); status.textContent = 'Ejecutando…'; status.dataset.state = 'running';
+    state.textContent = 'Ejecutando ' + protocol.name; state.dataset.state = 'running';
+    log("await lab.probar('" + protocol.name + "')", protocol.description);
+    try {
+      const job = await request('/api/runs', { method: 'POST', body: JSON.stringify({ protocol: id, visible: document.querySelector('#show-browser').checked }) });
+      return await watch(job.id, protocol);
+    } catch (error) {
+      log('Error', error.message, 'error'); state.textContent = 'Error de ejecución'; state.dataset.state = 'error';
+      progress.textContent = error.message; status.textContent = 'Falló'; status.dataset.state = 'error';
+    } finally { lock(false); }
+  }
+  window.lab.probar = name => {
+    const protocol = catalog.find(item => item.id === String(name).toLowerCase() || item.name.toLowerCase() === String(name).toLowerCase());
+    return run(protocol?.id || '');
+  };
+  buttons.forEach(button => button.addEventListener('click', () => run(button.dataset.test)));
+  primary.addEventListener('click', () => run(selected));
+  document.querySelector('#command-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const match = /^(?:await\s+)?lab\.probar\(\s*['"]([a-z0-9]+)['"]\s*\);?$/i.exec(input.value.trim());
+    if (!match) { log('Comando no disponible', "Usa await lab.probar('HTTP') con uno de los 15 nombres disponibles.", 'error'); return; }
+    const protocol = catalog.find(item => item.name.toLowerCase() === match[1].toLowerCase());
+    if (!protocol) { log('Protocolo no disponible', 'Elige uno de los 15 protocolos de la lista.', 'error'); return; }
+    run(protocol.id);
   });
-  document.querySelector('#clear-console').addEventListener('click',()=>{output.replaceChildren();const p=document.createElement('p');p.className='console-empty';p.textContent='Consola limpia. Ejecuta una prueba para ver su resultado.';output.append(p);});
-  document.querySelector('#export-results').addEventListener('click',()=>{const file=new Blob([JSON.stringify({date:new Date().toISOString(),userAgent:navigator.userAgent,session},null,2)],{type:'application/json'});const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download='sesion-laboratorio.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
-  const browser=/Chrome\/([\d.]+)/.exec(navigator.userAgent);document.querySelector('#browser-name').textContent=browser?'Chrome '+browser[1]:'Navegador actual';
-  show('lab.entorno()', {origen:location.origin,contextoSeguro:isSecureContext},'info');state.textContent='Lista para ejecutar';
+  document.querySelector('#clear-console').addEventListener('click', () => { output.replaceChildren(); log('Consola limpia', 'Los resultados de las pruebas se conservan en esta sesión.'); });
+  document.querySelector('#export-results').addEventListener('click', () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ date: new Date().toISOString(), session }, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a'); link.href = url; link.download = 'sesion-laboratorio.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  document.querySelector('#open-wireshark').addEventListener('click', async event => {
+    if (!currentJob) return;
+    event.currentTarget.disabled = true;
+    const feedback = document.querySelector('#wireshark-feedback');
+    try { const value = await request('/api/runs/' + currentJob.id + '/wireshark', { method: 'POST', body: '{}' }); feedback.textContent = value.message; log('Wireshark', value.message); }
+    catch (error) { feedback.textContent = error.message; log('Wireshark', error.message, 'error'); }
+    finally { document.querySelector('#open-wireshark').disabled = false; }
+  });
+  async function initialize() {
+    lock(true);
+    const browser = /Chrome\/([\d.]+)/.exec(navigator.userAgent);
+    document.querySelector('#browser-name').textContent = browser ? 'Panel en Chrome ' + browser[1] : 'Panel del laboratorio';
+    try {
+      const value = await request('/api/session'); token = value.token; catalog = value.protocols;
+      select(selected); state.textContent = 'Ejecutor conectado'; progress.textContent = 'Elige un protocolo. Su evidencia se generará en una ejecución nueva.';
+      log('Ejecutor local', '15 protocolos disponibles. Capturas y comandos se ejecutan al iniciar cada prueba.');
+      if (value.active) {
+        const job = await request('/api/runs/' + value.active);
+        const protocol = catalog.find(item => item.name === job.protocol); select(protocol.id);
+        await watch(job.id, protocol);
+      }
+    } catch (error) {
+      state.textContent = 'Ejecutor no disponible'; progress.textContent = 'Inicia npm run dev y recarga la página para capturar y validar protocolos.';
+      log('Ejecutor local', error.message, 'error');
+    } finally { lock(false); }
+  }
+  initialize();
 })();
