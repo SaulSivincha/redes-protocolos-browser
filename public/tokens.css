@@ -1,0 +1,25 @@
+/* Hallmark · tokens: cuatro colores base y mezclas derivadas · scope: app · v2.0.0 */
+:root {
+ --color-paper: #102331;
+ --color-ink: #edf3f2;
+ --color-accent: #56d6be;
+ --color-warning: #e9b96f;
+ --color-paper-2: color-mix(in srgb, var(--color-paper), var(--color-ink) 4%);
+ --color-paper-3: color-mix(in srgb, var(--color-paper), var(--color-ink) 8%);
+ --color-console: color-mix(in srgb, var(--color-paper), var(--color-ink) 2%);
+ --color-ink-2: color-mix(in srgb, var(--color-paper), var(--color-ink) 78%);
+ --color-muted: color-mix(in srgb, var(--color-paper), var(--color-ink) 64%);
+ --color-rule: color-mix(in srgb, var(--color-paper), var(--color-ink) 16%);
+ --color-rule-2: color-mix(in srgb, var(--color-paper), var(--color-ink) 35%);
+ --color-accent-ink: var(--color-paper);
+ --color-focus: var(--color-accent);
+ --color-accent-hi: color-mix(in srgb, var(--color-accent), var(--color-ink) 20%);
+ --color-error: var(--color-warning);
+ --font-display: 'Space Grotesk', sans-serif;
+ --font-body: 'Space Grotesk', sans-serif;
+ --font-code: 'IBM Plex Mono', monospace;
+ --text-sm: .8125rem; --text-md: 1rem; --text-lg: 1.125rem; --text-title: 1.25rem; --text-display: 2.5rem;
+ --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+ --radius-card: 14px; --radius-input: 8px; --radius-pill: 999px;
+ --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms; --ease-out: cubic-bezier(.16, 1, .3, 1); --z-toast: 500;
+}

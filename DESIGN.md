@@ -1,0 +1,34 @@
+# Diseño del laboratorio
+
+Pantalla operativa de un trabajo académico. El usuario ejecuta comunicaciones reales en el navegador, lee los resultados en una consola y después los contrasta con una captura de paquetes.
+
+## Paleta de cuatro colores
+
+| Color | Hex | Función |
+|---|---|---|
+| Azul profundo | `#102331` | Fondo del laboratorio y tinta de acciones claras |
+| Blanco niebla | `#EDF3F2` | Texto principal |
+| Turquesa | `#56D6BE` | Acción principal, mensajes y resultados correctos |
+| Ámbar | `#E9B96F` | Errores o situaciones que requieren revisión |
+
+Paneles, divisores y texto secundario se derivan mediante `color-mix` de estos cuatro colores. No hay una quinta base cromática. La paleta vive en `public/tokens.css`.
+
+## Tipografía y composición
+
+Space Grotesk 400/500 para la interfaz; IBM Plex Mono 400 exclusivamente para comandos y datos. Fuentes WOFF2 locales con sus licencias, sin peticiones a proveedores de fuentes durante las capturas del laboratorio.
+
+Cabecera con dos destinos, título breve y acción principal. Área de trabajo de dos columnas: escena abstracta de conexiones a la izquierda y consola operativa a la derecha. En móvil se apilan, conservando controles y comandos. Una franja inferior permite ejecutar pruebas individuales y exportar los resultados. La selección provisional de protocolos se distingue de los resultados de esta sesión.
+
+## Movimiento
+
+Una esfera geométrica de nodos gira lentamente; mensajes recorren algunos enlaces. Es una representación conceptual, no una visualización de tráfico capturado. No se añaden contadores de paquetes ficticios.
+
+La animación se pausa con control visible, hover, foco, salida de pantalla y pestaña oculta. Con `prefers-reduced-motion: reduce` se conserva una escena estática completa. El dibujo se limita al canvas y la densidad de píxeles se limita a 2.
+
+## Estados y datos
+
+Los controles muestran ejecución, éxito y error. Los comandos permitidos se ejecutan mediante funciones explícitas, sin `eval`. El resultado aparece en pantalla y en la consola real de DevTools. La exportación JSON contiene los resultados de la sesión. Una prueba del navegador correcta no se presenta como una captura Wireshark verificada.
+
+## Skills aplicadas
+
+Hallmark: pantalla de aplicación, tokens, legibilidad, foco, estados y revisión en Chrome. Impeccable: movimiento, reducción de movimiento y revisión visual independiente. Se conservan los ganchos `runWebSocket`, `runRtc`, `#media` y `#result` del piloto.

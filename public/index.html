@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Laboratorio de protocolos de red con pruebas reales del navegador y una consola de resultados.">
+<title>Laboratorio de protocolos</title><link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
+<script src="./network.js" defer></script><script src="./app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Ir al laboratorio</a>
+<div class="shell">
+<header class="topbar">
+<a class="brand" href="/" aria-label="Inicio del laboratorio"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 8 25 9 15 25Z"/><circle cx="7" cy="8" r="3"/><circle cx="25" cy="9" r="3"/><circle cx="15" cy="25" r="3"/></svg><span>Redes<span class="brand-sub">Laboratorio de protocolos</span></span></a>
+<nav aria-label="Secciones"><a href="#main" aria-current="page">Laboratorio</a><a href="#protocolos">Protocolos</a></nav><span class="course">Redes y Comunicación de Datos</span>
+</header>
+<main id="main">
+<section class="introduction" aria-labelledby="title"><div><h1 id="title">La comunicación, a la vista.</h1><p>Ejecuta pruebas en tu navegador y examina sus resultados.</p></div><button class="button primary" id="run-all" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 9 6-9 6Z"/></svg><span>Ejecutar pruebas</span></button></section>
+<div class="workbench">
+<section class="network-region" aria-labelledby="network-title" data-loop>
+<div class="region-heading"><h2 id="network-title">Una red en movimiento</h2><button class="icon-button" id="motion-toggle" type="button" aria-label="Pausar animación" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10M13 5v10"/></svg></button></div>
+<div class="network-stage"><canvas id="network-canvas" role="img" aria-label="Representación abstracta de nodos conectados y mensajes viajando entre ellos"></canvas><span class="diagram-label source-label">Navegador</span><span class="diagram-label destination-label">Servidor</span><div class="stage-caption"><span>Conexiones que transportan información</span><span class="concept-label">Representación conceptual</span></div></div>
+<div class="network-bottom"><span class="key"><i class="line-key" aria-hidden="true"></i>Enlace</span><span class="key"><i class="packet-key" aria-hidden="true"></i>Mensaje</span><span id="motion-status">Animación activa</span></div>
+</section>
+<section class="console-region" aria-labelledby="console-title">
+<div class="console-heading"><div><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 5 5 5-5 5m7 0h5"/></svg><h2 id="console-title">Consola de pruebas</h2></div><button class="text-button" type="button" id="clear-console">Limpiar</button></div>
+<div class="console-toolbar"><span id="browser-name">Detectando navegador…</span><span id="console-state" role="status">Preparando</span></div>
+<div id="console-output" class="console-output" role="log" aria-live="polite" aria-label="Comandos y resultados reales"><p class="console-empty">La consola mostrará los resultados de tus pruebas.</p></div>
+<form id="command-form" class="command-form"><label for="command-input" class="prompt">&gt;</label><input id="command-input" name="command" type="text" value="await lab.http()" autocomplete="off" spellcheck="false" aria-label="Comando de prueba" aria-describedby="command-help"><button class="icon-button" type="submit" aria-label="Ejecutar comando"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 5 5-5 5m6 0h5"/></svg></button></form>
+<p id="command-help" class="command-help">Usa los comandos sugeridos debajo. También están disponibles en DevTools.</p>
+</section>
+</div>
+<section class="test-controls" aria-label="Pruebas disponibles"><div class="test-control-label"><span>Prueba individual</span><span class="subtle">Resultados de esta sesión</span></div><div class="test-actions"><button type="button" class="test-button" data-test="http"><span>HTTP</span><span class="test-result" id="state-http">Sin ejecutar</span></button><button type="button" class="test-button" data-test="websocket"><span>WebSocket</span><span class="test-result" id="state-websocket">Sin ejecutar</span></button><button type="button" class="test-button" data-test="webrtc"><span>WebRTC</span><span class="test-result" id="state-webrtc">Sin ejecutar</span></button><button type="button" class="text-button export-button" id="export-results"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m-4-4 4 4 4-4M4 14v3h12v-3"/></svg>Exportar sesión</button></div></section>
+<section class="protocol-section" id="protocolos" aria-labelledby="protocol-title"><div class="protocol-heading"><h2 id="protocol-title">Protocolos bajo estudio</h2><span>15 protocolos en el laboratorio</span></div><p>Una prueba correcta en el navegador se contrasta con su captura de tráfico.</p><div id="protocol-list" class="protocol-list"><span>HTTP</span><span>DNS</span><span>TCP</span><span>UDP</span><span>IPv4</span><span>IPv6</span><span>TLS</span><span>WebSocket</span><span>QUIC</span><span>STUN</span><span>TURN</span><span>DTLS</span><span>SCTP</span><span>SRTP</span><span>SRTCP</span></div></section>
+<details class="raw-details"><summary>Ver datos de la última prueba</summary><pre id="result">Todavía no hay resultados en esta sesión.</pre></details>
+<canvas id="media" width="320" height="180" class="media-source" aria-hidden="true"></canvas>
+<noscript><p>Activa JavaScript para ejecutar las pruebas. La lista de protocolos y las instrucciones siguen disponibles.</p></noscript>
+</main>
+<footer><span>Trabajo final de Redes y Comunicación de Datos</span><span>La animación es ilustrativa. La consola ejecuta pruebas reales.</span></footer>
+</div>
+</body>
+</html>
