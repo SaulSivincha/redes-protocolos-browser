@@ -125,6 +125,7 @@ npm run review:evidence
 - [Plan de tres fases técnicas](docs/PLAN.md).
 - [Explicación de cada componente](docs/COMO-FUNCIONA.md).
 - [Matriz de protocolos y reglas de conteo](docs/MATRIZ-PROTOCOLOS.md).
+- [15 diagramas de secuencia en Mermaid y SVG](docs/diagramas/README.md).
 - [Avance de viabilidad](docs/FASE-1.md).
 - [Resultado de validación](docs/VALIDACION.md).
 - [Índice del informe académico](docs/INDICE-INFORME.md).
