@@ -1,0 +1,1033 @@
+{
+  "schemaVersion": 1,
+  "evidenceKind": "prepared",
+  "created": "2026-12-03T20:49:38.743Z",
+  "records": [
+    {
+      "id": "http",
+      "protocol": "HTTP",
+      "runId": "1796325681415-f29a477500",
+      "evidenceKind": "prepared",
+      "executionDate": "2026-12-03T19:21:21.416Z",
+      "screenshotDate": "2026-12-03T20:49:02.281Z",
+      "wiresharkVersion": "Wireshark 4.7.4.",
+      "browser": {
+        "name": "Google Chrome",
+        "version": "153.0.8010.36"
+      },
+      "image": "http.png",
+      "width": 1920,
+      "height": 1080,
+      "imageSha256": "efba8fa234f8ef6e9b8afeec4c2cbb669c1f9a04615e0e04cd36c1b309f8fd39",
+      "captureFile": "trafico-local.pcapng",
+      "captureSha256": "128bc160dfba7f1f6ff4e1a7c2aa7e3e15677a257216b0638067feb9dffe285e",
+      "resultSha256": "521d21a536678ddf604bc57c915be63a08bb4f2b1fe319e91412f6a29990edbc",
+      "filter": "frame.number in {44, 45}",
+      "frames": [
+        "44",
+        "45"
+      ],
+      "validationFrames": [
+        "44",
+        "45"
+      ],
+      "packets": [
+        {
+          "frame": "44",
+          "protocol": "HTTP",
+          "info": "GET /api/echo?nonce=d8c722f2-aed6-4271-a319-0754cfd0ebb3 HTTP/1.1 "
+        },
+        {
+          "frame": "45",
+          "protocol": "HTTP/JSON",
+          "info": "HTTP/1.1 200 OK , JSON (application/json)"
+        }
+      ],
+      "criteria": "GET con nonce y respuesta 200 en el mismo flujo TCP",
+      "limitation": "",
+      "browserEvidence": {
+        "status": 200,
+        "protocolo": "http/1.1",
+        "versionServidor": "1.1",
+        "direccion": "127.0.0.1",
+        "tiempoMs": 8.5,
+        "nonce": "d8c722f2-aed6-4271-a319-0754cfd0ebb3"
+      },
+      "verified": true
+    },
+    {
+      "id": "dns",
+      "protocol": "DNS",
+      "runId": "1796325684204-447ab74051",
+      "evidenceKind": "prepared",
+      "executionDate": "2026-12-03T19:21:24.206Z",
+      "screenshotDate": "2026-12-03T20:49:04.901Z",
+      "wiresharkVersion": "Wireshark 4.7.4.",
+      "browser": {
+        "name": "Google Chrome",
+        "version": "153.0.8010.36"
+      },
+      "image": "dns.png",
+      "width": 1920,
+      "height": 1080,
+      "imageSha256": "0b663107594b8d8fa8422e7a46c4f4d8b44b1251d386df123762bd9fd65862ef",
+      "captureFile": "trafico-dns.pcapng",
+      "captureSha256": "ad09b8500f13afd99f8d115cc504247d3fd80846a41fd3967638e3318fea3592",
+      "resultSha256": "29a237b1eb13481b5bbdcbf28b4c2175ad593e5ff4f8c98f7b0f94b9065fe79e",
+      "filter": "frame.number in {213, 218}",
+      "frames": [
+        "213",
+        "218"
+      ],
+      "validationFrames": [
+        "213",
+        "218"
+      ],
+      "packets": [
+        {
+          "frame": "213",
+          "protocol": "DoH",
+          "info": "Standard query 0x0000 A redes-1796325684204-447ab74051.redes.test OPT"
+        },
+        {
+          "frame": "218",
+          "protocol": "DoH",
+          "info": "Standard query response 0x0000 A redes-1796325684204-447ab74051.redes.test A 127.0.0.1"
+        }
+      ],
+      "criteria": "Consulta y respuesta A del nombre único solicitado por Chrome",
+      "limitation": "DNS viaja por HTTPS hacia el resolvedor local; TShark usa únicamente las claves del perfil temporal para leer la consulta.",
+      "browserEvidence": {
+        "domain": "redes-1796325684204-447ab74051.redes.test",
+        "url": "http://redes-1796325684204-447ab74051.redes.test:34989/probe.html?prueba=dns-1796325684204-447ab74051",
+        "title": "Demostración de DNS"
+      },
+      "verified": true
+    },
+    {
+      "id": "tcp",
+      "protocol": "TCP",
+      "runId": "1796325686680-08aa41f526",
+      "evidenceKind": "prepared",
+      "executionDate": "2026-12-03T19:21:26.682Z",
+      "screenshotDate": "2026-12-03T20:49:07.485Z",
+      "wiresharkVersion": "Wireshark 4.7.4.",
+      "browser": {
+        "name": "Google Chrome",
+        "version": "153.0.8010.36"
+      },
+      "image": "tcp.png",
+      "width": 1920,
+      "height": 1080,
+      "imageSha256": "63a0a901d16fbf8e089e81812418b1e599bade80e01c6f27bfa17a6bff42c389",
+      "captureFile": "trafico-local.pcapng",
+      "captureSha256": "ac5b2cf1042cea190cbb2deb5edf1ca78eafe3e11da76b502a0bb66717119149",
+      "resultSha256": "8b7a30c9e43a494f153dffd9ee810ec31832abe40d360a663b037208b5d2c4e9",
+      "filter": "frame.number in {42, 43, 44}",
+      "frames": [
+        "42",
+        "43",
+        "44"
+      ],
+      "validationFrames": [
+        "42",
+        "43"
+      ],
+      "packets": [
+        {
+          "frame": "42",
+          "protocol": "TCP",
+          "info": "58896 → 34595 [SYN] Seq=0 Win=65495 Len=0 MSS=65495 SACK_PERM TSval=2224858277 TSecr=0 WS=1024"
+        },
+        {
+          "frame": "43",
+          "protocol": "TCP",
+          "info": "34595 → 58896 [SYN, ACK] Seq=0 Ack=1 Win=65483 Len=0 MSS=65495 SACK_PERM TSval=2599752010 TSecr=2224858277 WS=1024"
+        },
+        {
+          "frame": "44",
+          "protocol": "TCP",
+          "info": "58896 → 34595 [ACK] Seq=1 Ack=1 Win=65536 Len=0 TSval=2224858277 TSecr=2599752010"
+        }
+      ],
+      "criteria": "SYN y SYN/ACK del flujo HTTP correlacionado",
+      "limitation": "",
+      "browserEvidence": {
+        "status": 200,
+        "protocolo": "http/1.1",
+        "versionServidor": "1.1",
+        "direccion": "127.0.0.1",
+        "tiempoMs": 6.2,
+        "nonce": "f3a7ba82-9525-4d85-ab56-649fb9629fc8"
+      },
+      "verified": true
+    },
+    {
+      "id": "udp",
+      "protocol": "UDP",
+      "runId": "1796325688677-cce9475781",
+      "evidenceKind": "prepared",
+      "executionDate": "2026-12-03T19:21:28.678Z",
+      "screenshotDate": "2026-12-03T20:49:09.845Z",
+      "wiresharkVersion": "Wireshark 4.7.4.",
+      "browser": {
+        "name": "Google Chrome",
+        "version": "153.0.8010.36"
+      },
+      "image": "udp.png",
+      "width": 1920,
+      "height": 1080,
+      "imageSha256": "4e6ff5a00f9978f2aabd5bceaff8433c8ca93f70c9a77c42539b955b5313a1cf",
+      "captureFile": "trafico-local.pcapng",
+      "captureSha256": "e7636e7010b17ef8201b637a866de2b1fc5ad554f5e7ed0155acae84c29022cb",
+      "resultSha256": "1ff7814c6bf30c5be81303c9241adb58ef462197ced82f65e6bbb519d32ab998",
+      "filter": "frame.number in {1, 2, 3, 4, 5, 6}",
+      "frames": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "validationFrames": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "packets": [
+        {
+          "frame": "1",
+          "protocol": "STUN",
+          "info": "Binding Request user: Tqcr:3KnE"
+        },
+        {
+          "frame": "2",
+          "protocol": "STUN",
+          "info": "Binding Request user: 3KnE:Tqcr"
+        },
+        {
+          "frame": "3",
+          "protocol": "STUN",
+          "info": "Binding Success Response XOR-MAPPED-ADDRESS: 10.30.22.51:50799"
+        },
+        {
+          "frame": "4",
+          "protocol": "STUN",
+          "info": "Binding Success Response XOR-MAPPED-ADDRESS: 10.30.22.51:48887"
+        },
+        {
+          "frame": "5",
+          "protocol": "DTLS",
+          "info": "Client Hello (Fragment)"
+        },
+        {
+          "frame": "6",
+          "protocol": "DTLSv1.2",
+          "info": "Client Hello (Reassembled)"
+        }
+      ],
+      "criteria": "Candidatos WebRTC sobre UDP y datagramas en sus puertos",
+      "limitation": "",
+      "browserEvidence": {
+        "connectionState": "connected",
+        "sctpState": "connected",
+        "dtlsState": "connected",
+        "messageDelivered": true,
+        "srtpCipher": "SRTP_AES128_CM_HMAC_SHA1_80",
+        "selectedLocalCandidate": "host",
+        "selectedRemoteCandidate": "host",
+        "receivedMedia": true,
+        "receivedRemoteReports": true
+      },
+      "verified": true
+    },
+    {
+      "id": "ipv4",
+      "protocol": "IPv4",
+      "runId": "1796325696492-bb8aae797b",
+      "evidenceKind": "prepared",
+      "executionDate": "2026-12-03T19:21:36.493Z",
+      "screenshotDate": "2026-12-03T20:49:12.488Z",
+      "wiresharkVersion": "Wireshark 4.7.4.",
+      "browser": {
+        "name": "Google Chrome",
+        "version": "153.0.8010.36"
+      },
+      "image": "ipv4.png",
+      "width": 1920,
+      "height": 1080,
+      "imageSha256": "bfade5bc8be410813a08a605e25ff971d8a7c9d4e57398825fcfcebb1e926e19",
+      "captureFile": "trafico-local.pcapng",
+      "captureSha256": "d9312749ee822870c9ab7b22e47c44e181281c3e09167d06edaa34508c765ca6",
+      "resultSha256": "509bb91565bfc308b5c876c074c776e98574422871d8de994d5a82a07b84d34c",
+      "filter": "frame.number in {44}",
+      "frames": [
+        "44"
+      ],
+      "validationFrames": [
+        "44"
+      ],
+      "packets": [
+        {
+          "frame": "44",
+          "protocol": "HTTP",
+          "info": "GET /api/echo?nonce=9f10cd7b-f563-47a9-ab64-f63bcd321df6 HTTP/1.1"
+        }
+      ],
+      "criteria": "Dirección del navegador/servidor y cabecera IPv4 de la solicitud",
+      "limitation": "",
+      "browserEvidence": {
+        "status": 200,
+        "protocolo": "http/1.1",
+        "versionServidor": "1.1",
+        "direccion": "127.0.0.1",
+        "tiempoMs": 6,
+        "nonce": "9f10cd7b-f563-47a9-ab64-f63bcd321df6"
+      },
+      "verified": true
+    },
+    {
+      "id": "ipv6",
+      "protocol": "IPv6",
+      "runId": "1796325698364-5e187f0ada",
+      "evidenceKind": "prepared",
+      "executionDate": "2026-12-03T19:21:38.365Z",
+      "screenshotDate": "2026-12-03T20:49:15.097Z",
+      "wiresharkVersion": "Wireshark 4.7.4.",
+      "browser": {
+        "name": "Google Chrome",
+        "version": "153.0.8010.36"
+      },
+      "image": "ipv6.png",
+      "width": 1920,
+      "height": 1080,
+      "imageSha256": "76d9383cb5bb1bb4c22e93b6ddb529cd83ffa61bcb422461344ffa6d30b846e5",
+      "captureFile": "trafico-local.pcapng",
+      "captureSha256": "0fd7690276fb8e0dc3ab304e7f5b5f04e46982337551dd09241dfef5bd02d259",
+      "resultSha256": "990e1c8045c0fea3982429b3aba7902dbde72337eca86a934f7be80844938072",
+      "filter": "frame.number in {4, 6}",
+      "frames": [
+        "4",
+        "6"
+      ],
+      "validationFrames": [
+        "4",
+        "6"
+      ],
+      "packets": [
+        {
+          "frame": "4",
+          "protocol": "HTTP",
+          "info": "GET /probe.html?prueba=ipv6-1796325698364-5e187f0ada HTTP/1.1 "
+        },
+        {
+          "frame": "6",
+          "protocol": "HTTP",
+          "info": "HTTP/1.1 200 OK  (text/html)"
+        }
+      ],
+      "criteria": "Navegación a ::1 y cabecera IPv6 de esa solicitud",
+      "limitation": "Prueba sobre loopback IPv6; no demuestra acceso IPv6 a Internet.",
+      "browserEvidence": {
+        "url": "http://[::1]:36301/probe.html?prueba=ipv6-1796325698364-5e187f0ada",
+        "title": "Demostración de IPv6"
+      },
+      "verified": true
+    },
+    {
+      "id": "tls",
+      "protocol": "TLS",
+      "runId": "1796325700158-73a2bdaeb4",
+      "evidenceKind": "prepared",
+      "executionDate": "2026-12-03T19:21:40.159Z",
+      "screenshotDate": "2026-12-03T20:49:17.727Z",
+      "wiresharkVersion": "Wireshark 4.7.4.",
+      "browser": {
+        "name": "Google Chrome",
+        "version": "153.0.8010.36"
+      },
+      "image": "tls.png",
+      "width": 1920,
+      "height": 1080,
+      "imageSha256": "b3497e2161f6a765c4370df09cee292ed1e85fca372b0d5f071b02970b5a1ace",
+      "captureFile": "trafico-local.pcapng",
+      "captureSha256": "ca76db72f9fde9d8c3ce466fd1c7420628c36340c3e143ca96b61e69fde38c2e",
+      "resultSha256": "7d89dc6b7f6547a6fe9babc28df8974d881b6a3a6f6f847ffecac845a3ac4b87",
+      "filter": "frame.number in {4, 6, 14, 16, 25, 27}",
+      "frames": [
+        "4",
+        "6",
+        "14",
+        "16",
+        "25",
+        "27"
+      ],
+      "validationFrames": [
+        "4",
+        "6",
+        "14",
+        "16",
+        "25",
+        "27"
+      ],
+      "packets": [
+        {
+          "frame": "4",
+          "protocol": "TLSv1.2",
+          "info": "Client Hello"
+        },
+        {
+          "frame": "6",
+          "protocol": "TLSv1.3",
+          "info": "Server Hello, Change Cipher Spec, Encrypted Extensions, Certificate, Certificate Verify, Finished"
+        },
+        {
+          "frame": "14",
+          "protocol": "TLSv1.2",
+          "info": "Client Hello"
+        },
+        {
+          "frame": "16",
+          "protocol": "TLSv1.3",
+          "info": "Server Hello, Change Cipher Spec, Encrypted Extensions, Certificate, Certificate Verify, Finished"
+        },
+        {
+          "frame": "25",
+          "protocol": "TLSv1.2",
+          "info": "Client Hello"
+        },
+        {
+          "frame": "27",
+          "protocol": "TLSv1.3",
+          "info": "Server Hello, Change Cipher Spec, Encrypted Extensions, Certificate, Certificate Verify, Finished"
+        }
+      ],
+      "criteria": "Negociación TLS observada por Chrome y ClientHello en su puerto",
+      "limitation": "Certificado autofirmado aceptado sólo por el Chrome temporal del laboratorio.",
+      "browserEvidence": {
+        "url": "https://127.0.0.1:46731/probe.html?prueba=tls-1796325700158-73a2bdaeb4",
+        "title": "Demostración de TLS"
+      },
+      "verified": true
+    },
+    {
+      "id": "websocket",
+      "protocol": "WebSocket",
+      "runId": "1796325702103-3b960e8708",
+      "evidenceKind": "prepared",
+      "executionDate": "2026-12-03T19:21:42.104Z",
+      "screenshotDate": "2026-12-03T20:49:20.335Z",
+      "wiresharkVersion": "Wireshark 4.7.4.",
+      "browser": {
+        "name": "Google Chrome",
+        "version": "153.0.8010.36"
+      },
+      "image": "websocket.png",
+      "width": 1920,
+      "height": 1080,
+      "imageSha256": "2ff3809af07190a9507268e58fd4f7150cc2257891177d90089d23a988d7fe28",
+      "captureFile": "trafico-local.pcapng",
+      "captureSha256": "a005d4af85ce59ca77f5f9c69b41fc0245325dd8042ed9d39691f8e7dd12a419",
+      "resultSha256": "d02f7764a639e53749b5e92a7d8357252d8c258ecec7d5c6a94a2878e18c6cee",
+      "filter": "frame.number in {41, 42, 43, 44}",
+      "frames": [
+        "41",
+        "42",
+        "43",
+        "44"
+      ],
+      "validationFrames": [
+        "41",
+        "42",
+        "43",
+        "44"
+      ],
+      "packets": [
+        {
+          "frame": "41",
+          "protocol": "WebSocket",
+          "info": "WebSocket Text [FIN] [MASKED]"
+        },
+        {
+          "frame": "42",
+          "protocol": "WebSocket",
+          "info": "WebSocket Text [FIN] "
+        },
+        {
+          "frame": "43",
+          "protocol": "WebSocket",
+          "info": "WebSocket Connection Close [FIN] [MASKED]"
+        },
+        {
+          "frame": "44",
+          "protocol": "WebSocket",
+          "info": "WebSocket Connection Close [FIN]"
+        }
+      ],
+      "criteria": "Eco exacto de mensaje único y tramas WebSocket del servidor local",
+      "limitation": "",
+      "browserEvidence": {
+        "sent": "ws-cc3ffb8d-573c-414d-8587-edcf256f09a1",
+        "received": "ws-cc3ffb8d-573c-414d-8587-edcf256f09a1"
+      },
+      "verified": true
+    },
+    {
+      "id": "quic",
+      "protocol": "QUIC",
+      "runId": "1796325704107-9b2312602a",
+      "evidenceKind": "prepared",
+      "executionDate": "2026-12-03T19:21:44.108Z",
+      "screenshotDate": "2026-12-03T20:49:22.990Z",
+      "wiresharkVersion": "Wireshark 4.7.4.",
+      "browser": {
+        "name": "Google Chrome",
+        "version": "153.0.8010.36"
+      },
+      "image": "quic.png",
+      "width": 1920,
+      "height": 1080,
+      "imageSha256": "96e95c30480778a7d555902841cd2532762c7073d6a0fc2b2d9d0ad3d2fad12d",
+      "captureFile": "trafico-local.pcapng",
+      "captureSha256": "570f2755765db65c37b6c3d0347a27bb87bec0052c0d82e4b98c99edf76c4ac1",
+      "resultSha256": "2bd1d787febe2004c7648413ee60e90f5e7c1dcd6b120d50a6915e14a9267369",
+      "filter": "frame.number in {1, 2, 3, 4, 5, 6}",
+      "frames": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "validationFrames": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "packets": [
+        {
+          "frame": "1",
+          "protocol": "QUIC",
+          "info": "Initial, DCID=036dcf92bc9c132d, PKN: 1, CRYPTO, CRYPTO, PADDING, CRYPTO, PADDING, PING, PADDING, CRYPTO, PING, PADDING, PING, CRYPTO, PING, CRYPTO, CRYPTO"
+        },
+        {
+          "frame": "2",
+          "protocol": "QUIC",
+          "info": "Initial, DCID=036dcf92bc9c132d, PKN: 2, CRYPTO, PADDING, CRYPTO, PING, PING, PING, PADDING, PING, CRYPTO, PING, CRYPTO, PING, CRYPTO, PING, CRYPTO, PING, CRYPTO, PADDING, CRYPTO, CRYPTO, PING, CRYPTO, PADDING, PING, PADDING"
+        },
+        {
+          "frame": "3",
+          "protocol": "QUIC",
+          "info": "Initial, SCID=909a4499, PKN: 0, ACK, CRYPTO"
+        },
+        {
+          "frame": "4",
+          "protocol": "QUIC",
+          "info": "Handshake, SCID=909a4499, PKN: 0, CRYPTO"
+        },
+        {
+          "frame": "5",
+          "protocol": "QUIC",
+          "info": "Protected Payload (KP0), PKN: 0, NCI"
+        },
+        {
+          "frame": "6",
+          "protocol": "HTTP3",
+          "info": "SETTINGS"
+        }
+      ],
+      "criteria": "Chrome negocia h3; captura contiene QUIC en el puerto de Caddy",
+      "limitation": "HTTP/3 complementa la evidencia de QUIC; no se suma como otro HTTP al conteo de 15.",
+      "browserEvidence": {
+        "url": "https://127.0.0.1:39469/?nonce=1796325704107-9b2312602a",
+        "body": "redes-quic /?nonce=1796325704107-9b2312602a"
+      },
+      "verified": true
+    },
+    {
+      "id": "stun",
+      "protocol": "STUN",
+      "runId": "1796325707360-cc5c4e5340",
+      "evidenceKind": "prepared",
+      "executionDate": "2026-12-03T19:21:47.361Z",
+      "screenshotDate": "2026-12-03T20:49:25.638Z",
+      "wiresharkVersion": "Wireshark 4.7.4.",
+      "browser": {
+        "name": "Google Chrome",
+        "version": "153.0.8010.36"
+      },
+      "image": "stun.png",
+      "width": 1920,
+      "height": 1080,
+      "imageSha256": "c3b81d21d3f1ce8e090f5bb625666f460b2b5a920f4f3fa477728d3a8ca137aa",
+      "captureFile": "trafico-local.pcapng",
+      "captureSha256": "139ba48e4e57c89fb68cc32e5df906561b52bac2db460efabbc7667abead0265",
+      "resultSha256": "da06d331a00eae60da7bb34c480bbdebb757ea2258b93d6e91ee7d6cf73c98ab",
+      "filter": "frame.number in {1, 2, 3, 4, 28, 29}",
+      "frames": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "28",
+        "29"
+      ],
+      "validationFrames": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "28",
+        "29"
+      ],
+      "packets": [
+        {
+          "frame": "1",
+          "protocol": "STUN",
+          "info": "Binding Request user: 6gYx:M+Uw"
+        },
+        {
+          "frame": "2",
+          "protocol": "STUN",
+          "info": "Binding Request user: M+Uw:6gYx"
+        },
+        {
+          "frame": "3",
+          "protocol": "STUN",
+          "info": "Binding Success Response XOR-MAPPED-ADDRESS: 10.30.22.51:44188"
+        },
+        {
+          "frame": "4",
+          "protocol": "STUN",
+          "info": "Binding Success Response XOR-MAPPED-ADDRESS: 10.30.22.51:50848"
+        },
+        {
+          "frame": "28",
+          "protocol": "STUN",
+          "info": "Binding Request user: 6gYx:M+Uw"
+        },
+        {
+          "frame": "29",
+          "protocol": "STUN",
+          "info": "Binding Request user: M+Uw:6gYx"
+        }
+      ],
+      "criteria": "Binding Request y Success Response en la sesión ICE del navegador",
+      "limitation": "",
+      "browserEvidence": {
+        "connectionState": "connected",
+        "sctpState": "connected",
+        "dtlsState": "connected",
+        "messageDelivered": true,
+        "srtpCipher": "SRTP_AES128_CM_HMAC_SHA1_80",
+        "selectedLocalCandidate": "host",
+        "selectedRemoteCandidate": "host",
+        "receivedMedia": true,
+        "receivedRemoteReports": true
+      },
+      "verified": true
+    },
+    {
+      "id": "turn",
+      "protocol": "TURN",
+      "runId": "1796325715158-efa2e9eb93",
+      "evidenceKind": "prepared",
+      "executionDate": "2026-12-03T19:21:55.158Z",
+      "screenshotDate": "2026-12-03T20:49:28.009Z",
+      "wiresharkVersion": "Wireshark 4.7.4.",
+      "browser": {
+        "name": "Google Chrome",
+        "version": "153.0.8010.36"
+      },
+      "image": "turn.png",
+      "width": 1920,
+      "height": 1080,
+      "imageSha256": "fc3f6768d98b82d806f8347a283385ba9326fa7849176a1875accb3eafa4c126",
+      "captureFile": "trafico-local.pcapng",
+      "captureSha256": "8fca04e926d5ac2e996ccc45bc046a9e3c80a25b1f1aab48fea153ba4062f2e6",
+      "resultSha256": "abb10532cb5ed71168af7062353439e060f5990ac0fffa6cb4101bdbe80a891c",
+      "filter": "frame.number in {50, 51, 52, 53, 54, 55}",
+      "frames": [
+        "50",
+        "51",
+        "52",
+        "53",
+        "54",
+        "55"
+      ],
+      "validationFrames": [
+        "50",
+        "51",
+        "52",
+        "53",
+        "54",
+        "55"
+      ],
+      "packets": [
+        {
+          "frame": "50",
+          "protocol": "STUN",
+          "info": "Allocate Request UDP"
+        },
+        {
+          "frame": "51",
+          "protocol": "STUN",
+          "info": "Allocate Request UDP"
+        },
+        {
+          "frame": "52",
+          "protocol": "STUN",
+          "info": "Allocate Error Response error-code: 401 (Unauthenticated) with nonce realm: redes.local"
+        },
+        {
+          "frame": "53",
+          "protocol": "STUN",
+          "info": "Allocate Error Response error-code: 401 (Unauthenticated) with nonce realm: redes.local"
+        },
+        {
+          "frame": "54",
+          "protocol": "STUN",
+          "info": "Allocate Request UDP user: redes realm: redes.local with nonce"
+        },
+        {
+          "frame": "55",
+          "protocol": "STUN",
+          "info": "Allocate Request UDP user: redes realm: redes.local with nonce"
+        }
+      ],
+      "criteria": "Asignación TURN y transporte seleccionado con relay en ambos extremos",
+      "limitation": "TURN usa formato STUN para Allocate; una etiqueta STUN sola no se cuenta como TURN.",
+      "browserEvidence": {
+        "connectionState": "connected",
+        "sctpState": "connected",
+        "dtlsState": "connected",
+        "messageDelivered": true,
+        "srtpCipher": "SRTP_AES128_CM_HMAC_SHA1_80",
+        "selectedLocalCandidate": "relay",
+        "selectedRemoteCandidate": "relay",
+        "receivedMedia": true,
+        "receivedRemoteReports": true
+      },
+      "verified": true
+    },
+    {
+      "id": "dtls",
+      "protocol": "DTLS",
+      "runId": "1796325724587-e4ea0b2171",
+      "evidenceKind": "prepared",
+      "executionDate": "2026-12-03T19:22:04.588Z",
+      "screenshotDate": "2026-12-03T20:49:30.688Z",
+      "wiresharkVersion": "Wireshark 4.7.4.",
+      "browser": {
+        "name": "Google Chrome",
+        "version": "153.0.8010.36"
+      },
+      "image": "dtls.png",
+      "width": 1920,
+      "height": 1080,
+      "imageSha256": "4fbf693ca8d44028979ad399f6bf0393907023e9091d25cc53145718ae3d0a39",
+      "captureFile": "trafico-local.pcapng",
+      "captureSha256": "dd6f42b24a31be9781e2324ffdc3c0fc8269c06877ff93de0a97711ba4efdd3d",
+      "resultSha256": "e3f9983f8e4d1e59f4478258f34c464f8f209d679c6e36563313fc4d00805491",
+      "filter": "frame.number in {5, 6, 7}",
+      "frames": [
+        "5",
+        "6",
+        "7"
+      ],
+      "validationFrames": [
+        "5",
+        "6",
+        "7"
+      ],
+      "packets": [
+        {
+          "frame": "5",
+          "protocol": "DTLS",
+          "info": "Client Hello (Fragment)"
+        },
+        {
+          "frame": "6",
+          "protocol": "DTLSv1.2",
+          "info": "Client Hello (Reassembled)"
+        },
+        {
+          "frame": "7",
+          "protocol": "DTLSv1.3",
+          "info": "Server Hello"
+        }
+      ],
+      "criteria": "DTLS conectado en Chrome y mensajes de negociación en sus puertos",
+      "limitation": "",
+      "browserEvidence": {
+        "connectionState": "connected",
+        "sctpState": "connected",
+        "dtlsState": "connected",
+        "messageDelivered": true,
+        "srtpCipher": "SRTP_AES128_CM_HMAC_SHA1_80",
+        "selectedLocalCandidate": "host",
+        "selectedRemoteCandidate": "host",
+        "receivedMedia": true,
+        "receivedRemoteReports": true
+      },
+      "verified": true
+    },
+    {
+      "id": "sctp",
+      "protocol": "SCTP",
+      "runId": "1796325732455-b4d2a31208",
+      "evidenceKind": "prepared",
+      "executionDate": "2026-12-03T19:22:12.455Z",
+      "screenshotDate": "2026-12-03T20:49:33.393Z",
+      "wiresharkVersion": "Wireshark 4.7.4.",
+      "browser": {
+        "name": "Google Chrome",
+        "version": "153.0.8010.36"
+      },
+      "image": "sctp.png",
+      "width": 1920,
+      "height": 1080,
+      "imageSha256": "740f577f15d272e964636cb5210155b1b671e79eb3f35c359f9aa636b081a0d6",
+      "captureFile": "trafico-local.pcapng",
+      "captureSha256": "16a49e5f60403a9f58b66cd971fc37f931415c10401eb4c2d49d30c3266d7b5a",
+      "resultSha256": "d96754f8a673a004a96609aba547950a06161e50deb493879c89ebad7166d5e7",
+      "filter": "frame.number in {5, 6, 7, 8, 9, 10}",
+      "frames": [
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "validationFrames": [
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "packets": [
+        {
+          "frame": "5",
+          "protocol": "DTLS",
+          "info": "Client Hello (Fragment)"
+        },
+        {
+          "frame": "6",
+          "protocol": "DTLSv1.2",
+          "info": "Client Hello (Reassembled)"
+        },
+        {
+          "frame": "7",
+          "protocol": "DTLSv1.3",
+          "info": "Server Hello"
+        },
+        {
+          "frame": "8",
+          "protocol": "DTLSv1.3",
+          "info": "Encrypted Data"
+        },
+        {
+          "frame": "9",
+          "protocol": "DTLSv1.3",
+          "info": "Encrypted Data"
+        },
+        {
+          "frame": "10",
+          "protocol": "DTLSv1.3",
+          "info": "Encrypted Data"
+        }
+      ],
+      "criteria": "RTCSctpTransport conectado y mensaje entregado sobre el transporte DTLS capturado",
+      "limitation": "La imagen muestra DTLS. SCTP se confirma mediante el transporte conectado y el mensaje entregado en Chrome; su contenido no se descifra en esta imagen.",
+      "browserEvidence": {
+        "connectionState": "connected",
+        "sctpState": "connected",
+        "dtlsState": "connected",
+        "messageDelivered": true,
+        "srtpCipher": "SRTP_AES128_CM_HMAC_SHA1_80",
+        "selectedLocalCandidate": "host",
+        "selectedRemoteCandidate": "host",
+        "receivedMedia": true,
+        "receivedRemoteReports": true
+      },
+      "verified": true
+    },
+    {
+      "id": "srtp",
+      "protocol": "SRTP",
+      "runId": "1796325740457-ce94e12160",
+      "evidenceKind": "prepared",
+      "executionDate": "2026-12-03T19:22:20.458Z",
+      "screenshotDate": "2026-12-03T20:49:36.041Z",
+      "wiresharkVersion": "Wireshark 4.7.4.",
+      "browser": {
+        "name": "Google Chrome",
+        "version": "153.0.8010.36"
+      },
+      "image": "srtp.png",
+      "width": 1920,
+      "height": 1080,
+      "imageSha256": "daaf61ae61151729d22f987b0656690c843c6acd78d66f339322dfa9627b42b3",
+      "captureFile": "trafico-local.pcapng",
+      "captureSha256": "28f38661025faa9f88dbb8c13373c343fb284e4c0083e20ed6815fc7be355820",
+      "resultSha256": "d23ef6fe389016917ce8a105ff1f37fff86109b9262c9b37d836ccf7e2f06ba1",
+      "filter": "frame.number in {26, 46, 48, 51, 57, 61}",
+      "frames": [
+        "26",
+        "46",
+        "48",
+        "51",
+        "57",
+        "61"
+      ],
+      "validationFrames": [
+        "26",
+        "46",
+        "48",
+        "51",
+        "57",
+        "61"
+      ],
+      "packets": [
+        {
+          "frame": "26",
+          "protocol": "UDP",
+          "info": "49949 → 50472 Len=837"
+        },
+        {
+          "frame": "46",
+          "protocol": "UDP",
+          "info": "49949 → 50472 Len=177"
+        },
+        {
+          "frame": "48",
+          "protocol": "UDP",
+          "info": "49949 → 50472 Len=134"
+        },
+        {
+          "frame": "51",
+          "protocol": "UDP",
+          "info": "49949 → 50472 Len=213"
+        },
+        {
+          "frame": "57",
+          "protocol": "UDP",
+          "info": "49949 → 50472 Len=699"
+        },
+        {
+          "frame": "61",
+          "protocol": "UDP",
+          "info": "49949 → 50472 Len=742"
+        }
+      ],
+      "criteria": "Cifrado SRTP negociado, recepción de vídeo y SSRC coincidente en cabecera RTP visible",
+      "limitation": "Wireshark muestra el transporte UDP cifrado. La identificación del perfil protegido requiere además las estadísticas de Chrome y la estructura de los paquetes; no se afirma descifrar el contenido.",
+      "browserEvidence": {
+        "connectionState": "connected",
+        "sctpState": "connected",
+        "dtlsState": "connected",
+        "messageDelivered": true,
+        "srtpCipher": "SRTP_AES128_CM_HMAC_SHA1_80",
+        "selectedLocalCandidate": "host",
+        "selectedRemoteCandidate": "host",
+        "receivedMedia": true,
+        "receivedRemoteReports": true
+      },
+      "verified": true
+    },
+    {
+      "id": "srtcp",
+      "protocol": "SRTCP",
+      "runId": "1796325748285-f0b5469b53",
+      "evidenceKind": "prepared",
+      "executionDate": "2026-12-03T19:22:28.286Z",
+      "screenshotDate": "2026-12-03T20:49:38.730Z",
+      "wiresharkVersion": "Wireshark 4.7.4.",
+      "browser": {
+        "name": "Google Chrome",
+        "version": "153.0.8010.36"
+      },
+      "image": "srtcp.png",
+      "width": 1920,
+      "height": 1080,
+      "imageSha256": "e332317914d799f346805b9a4b310c812de825cd374911048ee8eecfab4e5fa8",
+      "captureFile": "trafico-local.pcapng",
+      "captureSha256": "52f5939b72dce3e6c1b0056a3e50b472685b5ca1b81eeb9a4e17e46a2d7f103a",
+      "resultSha256": "cc4b658821178bf0a20f4a06ad1e1d788e9abce56bbf6a65ded303874876c939",
+      "filter": "frame.number in {28, 41, 47, 49, 56, 58}",
+      "frames": [
+        "28",
+        "41",
+        "47",
+        "49",
+        "56",
+        "58"
+      ],
+      "validationFrames": [
+        "28",
+        "41",
+        "47",
+        "49",
+        "56",
+        "58"
+      ],
+      "packets": [
+        {
+          "frame": "28",
+          "protocol": "UDP",
+          "info": "46210 → 43457 Len=38"
+        },
+        {
+          "frame": "41",
+          "protocol": "UDP",
+          "info": "46210 → 43457 Len=46"
+        },
+        {
+          "frame": "47",
+          "protocol": "UDP",
+          "info": "46210 → 43457 Len=38"
+        },
+        {
+          "frame": "49",
+          "protocol": "UDP",
+          "info": "46210 → 43457 Len=38"
+        },
+        {
+          "frame": "56",
+          "protocol": "UDP",
+          "info": "46210 → 43457 Len=42"
+        },
+        {
+          "frame": "58",
+          "protocol": "UDP",
+          "info": "46210 → 43457 Len=90"
+        }
+      ],
+      "criteria": "Informes RTCP recibidos y paquetes de control con índice SRTCP y bit E activo",
+      "limitation": "Wireshark muestra el transporte UDP cifrado. La identificación del perfil protegido requiere además las estadísticas de Chrome y la estructura de los paquetes; no se afirma descifrar el contenido.",
+      "browserEvidence": {
+        "connectionState": "connected",
+        "sctpState": "connected",
+        "dtlsState": "connected",
+        "messageDelivered": true,
+        "srtpCipher": "SRTP_AES128_CM_HMAC_SHA1_80",
+        "selectedLocalCandidate": "host",
+        "selectedRemoteCandidate": "host",
+        "receivedMedia": true,
+        "receivedRemoteReports": true
+      },
+      "verified": true
+    }
+  ]
+}
