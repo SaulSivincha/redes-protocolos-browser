@@ -1,0 +1,11 @@
+node_modules/
+.local/
+evidencias/*
+!evidencias/.gitkeep
+
+.agents/skills/
+.hallmark/
+public/.hallmark/
+.impeccable/review/
+.impeccable/questions/
+.impeccable/mocks/

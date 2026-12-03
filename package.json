@@ -1,0 +1,24 @@
+{
+  "name": "redes-protocolos-browser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Verificaci\u00f3n reproducible de protocolos utilizados por navegadores",
+  "scripts": {
+    "doctor": "tsx src/doctor.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/space-grotesk": "^5.3.0",
+    "@types/node": "^26.6.11",
+    "@types/ws": "^8.18.2",
+    "playwright": "^1.65.2",
+    "puppeteer-core": "^26.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "ws": "^8.23.1"
+  }
+}
