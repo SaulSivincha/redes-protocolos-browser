@@ -37,7 +37,7 @@ npm run dev
 
 Abrir `http://127.0.0.1:4173`. Hay un botón para cada protocolo: HTTP, DNS, TCP, UDP, IPv4, IPv6, TLS, WebSocket, QUIC, STUN, TURN, DTLS, SCTP, SRTP y SRTCP.
 
-1. Elegir un protocolo. El panel ofrece **Animación** y **Consola**. La animación presenta los participantes, mensajes y explicaciones de cada paso; la consola conserva los comandos y salidas reales. «Mostrar Chrome de prueba» permite ver el navegador temporal que ejecuta la comunicación.
+1. Elegir un protocolo. El panel ofrece **Animación**, **Consola** y **Wireshark**. La animación presenta los participantes, mensajes y explicaciones de cada paso; la consola conserva los comandos y salidas reales. «Mostrar Chrome de prueba» permite ver el navegador temporal que ejecuta la comunicación.
 2. El servidor inicia dumpcap, prepara el escenario y controla Chrome con Playwright. La consola de la página muestra los comandos reales y sus salidas.
 3. Al terminar, TShark analiza la captura y el validador contrasta el resultado de Chrome con las tramas. Sólo se verifica el protocolo elegido, aunque su escenario utilice otros.
 4. El panel muestra el criterio, resultado del navegador, tramas y límites. Pulsar un número de trama muestra sus campos.
@@ -56,6 +56,16 @@ npm run demonstrate -- dns --headed
 ```
 
 La animación no representa paquetes capturados. Tiene pausa y variante de movimiento reducido. Fuentes y recursos son locales para no introducir tráfico de proveedores externos durante las pruebas.
+
+## Capturas preparadas de Wireshark
+
+La tercera pestaña, **Wireshark**, muestra una imagen real por cada uno de los 15 protocolos. Se tomaron a 1920×1080, con Wireshark a pantalla completa y solo en un escritorio de evidencias. Se puede seleccionar el protocolo, ampliar la imagen o abrir su tamaño original.
+
+Son imágenes de ejecuciones guardadas, no de la prueba actual. Cada una conserva fecha, identificador de ejecución, tramas, filtro, criterio, evidencia del navegador y hashes de imagen/captura en `public/evidence/wireshark/manifest.json`. No se publican claves TLS ni capturas crudas. Para SCTP, SRTP y SRTCP se explica el alcance del transporte cifrado visible y la evidencia adicional de Chrome.
+
+Ver las imágenes no requiere Wireshark, permisos de captura ni acceso al ejecutor. Para regenerarlas en este entorno Linux con Hyprland, Wireshark y grim: `npm run prepare:wireshark`. El comando utiliza las ejecuciones de `.local/individual-review/verificacion.json`, comprueba sus originales y abre una ventana a la vez en el escritorio exclusivo `redes-evidencias`; aborta si puede capturar otra aplicación. Ese escritorio debe estar vacío. Para crear los originales en otra instalación, ejecutar primero `npm run review:individual` con el laboratorio iniciado y los requisitos de captura disponibles.
+
+Comprobar imágenes, hashes y pestaña: `npm run review:prepared` con `npm run dev` activo. Más detalles en [evidencias preparadas](docs/CAPTURAS-WIRESHARK.md).
 
 ## Muestra visual TCP con GSAP
 

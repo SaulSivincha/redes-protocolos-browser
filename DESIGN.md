@@ -42,3 +42,7 @@ Hallmark: pantalla de aplicación, tokens, legibilidad, foco, estados y revisió
 La muestra `public/tcp-gsap.html` establece la dirección aprobada: dos equipos unidos por un enlace, símbolos de mensaje etiquetados que viajan por él y estados que cambian al recibirlos. La explicación lateral es breve; campos, números e historial quedan en «Ver detalle técnico», cerrado por defecto. Sin selector de velocidad ni rectángulo relleno como mensaje.
 
 La implementación está en `tcp-gsap.html`, `tcp-gsap.css` y `tcp-gsap.js`, con GSAP, MotionPathPlugin y DrawSVGPlugin locales. Es una muestra independiente para TCP. La primera animación de la página principal, descrita arriba, conserva su integración funcional pero su propuesta visual fue descartada como referencia. Los siguientes protocolos deben seguir la muestra GSAP adaptando sus participantes y eventos reales.
+
+## Evidencia preparada de Wireshark
+
+El panel principal incorpora una tercera pestaña Wireshark. Presenta una captura auténtica a pantalla completa por protocolo, con selección, ampliación, fecha y detalle de procedencia plegable. La advertencia de evidencia preparada permanece visible; las imágenes no representan las nuevas ejecuciones de la sesión. El visor funciona sin la API del ejecutor y conserva los límites de evidencia cifrada junto a la imagen.
