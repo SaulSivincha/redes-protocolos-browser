@@ -134,3 +134,30 @@ select:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4p
 .flow-disclaimer { margin-top: var(--space-xs); color: var(--color-muted); font-size: .75rem; line-height: 1.6; }
 @media (max-width: 760px) { #animation-view { padding: var(--space-md); } .view-tabs { padding-inline: var(--space-md); } .flow-top { row-gap: var(--space-xs); } .flow-actor strong { font-size: .75rem; } .flow-actor span { font-size: .75rem; } #flow-playback-status { max-width: 80px; text-align: right; } }
 @media (prefers-reduced-motion: reduce) { .flow-scene * { animation: none !important; transition: none !important; } }
+/* Evidencia preparada: imágenes auténticas de Wireshark, separadas de ejecuciones nuevas. */
+#wireshark-view { padding: var(--space-md) var(--space-lg); min-width: 0; }
+.prepared-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); font-size: .75rem; }
+.prepared-toolbar label, .prepared-toolbar > span { color: var(--color-muted); }
+.prepared-toolbar > span { margin-left: auto; }
+.prepared-toolbar select { min-height: 38px; min-width: 100px; background: var(--color-paper); color: var(--color-ink); border: 1px solid var(--color-muted); border-radius: var(--radius-input); padding: var(--space-2xs) var(--space-xs); font: var(--text-sm)/1.4 var(--font-body); }
+#prepared-figure { margin-top: var(--space-md); }
+.prepared-preview { display: block; width: 100%; border: 1px solid var(--color-rule); background: var(--color-paper); padding: 0; cursor: zoom-in; }
+#prepared-image { display: block; width: 100%; height: auto; }
+#prepared-caption { margin-top: var(--space-xs); color: var(--color-muted); font-size: .75rem; }
+#prepared-criterion, #prepared-limitation { font-size: var(--text-sm); margin-top: var(--space-md); }
+#prepared-limitation { color: var(--color-ink-2); }
+.prepared-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); margin-top: var(--space-xs); }
+.prepared-actions .text-button { padding-left: 0; }
+.prepared-actions a { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-accent); font-size: var(--text-sm); }
+#prepared-details { margin-top: var(--space-sm); font-size: .75rem; color: var(--color-muted); }
+#prepared-details summary { cursor: pointer; min-height: 32px; }
+#prepared-details p { margin-top: var(--space-xs); }
+#prepared-browser, #prepared-hash { overflow-wrap: anywhere; white-space: pre-wrap; font: .75rem/1.6 var(--font-code); max-height: 180px; overflow: auto; }
+.prepared-notice { margin-top: var(--space-md); color: var(--color-muted); font-size: .75rem; }
+#prepared-loading { margin-top: var(--space-md); font-size: var(--text-sm); }
+#prepared-dialog { width: min(98vw, 1920px); max-width: calc(100% - 24px); max-height: calc(100dvh - 24px); padding: var(--space-md); background: var(--color-paper); color: var(--color-ink); border: 1px solid var(--color-rule); border-radius: var(--radius-input); }
+#prepared-dialog::backdrop { background: color-mix(in srgb, var(--color-ink), transparent 18%); }
+.prepared-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+#prepared-dialog-image { display: block; width: 100%; height: auto; max-height: calc(100dvh - 130px); object-fit: contain; }
+#prepared-dialog > p { color: var(--color-muted); font-size: .75rem; margin-top: var(--space-xs); }
+@media (max-width: 760px) { #wireshark-view { padding: var(--space-md); } .view-tabs { gap: var(--space-md); } }

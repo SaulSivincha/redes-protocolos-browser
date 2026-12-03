@@ -35,6 +35,7 @@
   }
   function select(id) {
     selected = id;
+    document.dispatchEvent(new CustomEvent('lab:protocol-selected', { detail: id }));
     window.protocolFlow?.select(id);
     const protocol = catalog.find(item => item.id === id);
     buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.test === id)));

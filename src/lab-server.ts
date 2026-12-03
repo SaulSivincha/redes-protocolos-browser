@@ -38,7 +38,7 @@ export async function startLab(preferredPort=0,api?:LabApiHandler) {
       if(url.pathname==='/api/echo'){res.writeHead(200,{...headers,'content-type':'application/json'});res.end(JSON.stringify({nonce:url.searchParams.get('nonce'),httpVersion:req.httpVersion,remoteAddress:req.socket.remoteAddress,date:new Date().toISOString()}));return;}
       const file=resolve(root,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));
       if(!file.startsWith(root+sep)){res.writeHead(403);res.end('Ruta no permitida');return;}
-      const type:Record<string,string>={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'};
+      const type:Record<string,string>={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.json':'application/json; charset=utf-8','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'};
       const body=await readFile(file);res.writeHead(200,{...headers,'content-type':type[extname(file)] || 'application/octet-stream'});res.end(body);
     }catch{res.writeHead(404,{'content-type':'text/plain; charset=utf-8'});res.end('Recurso no encontrado');}
   };

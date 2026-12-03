@@ -16,7 +16,9 @@
     "review:evidence": "tsx src/review-evidence.ts",
     "review:individual": "tsx src/review-ui.ts --all",
     "demonstrate": "tsx src/demonstrate.ts",
-    "review:flow": "tsx src/review-flow.ts"
+    "review:flow": "tsx src/review-flow.ts",
+    "prepare:wireshark": "tsx src/prepare-wireshark.ts",
+    "review:prepared": "tsx src/review-prepared.ts"
   },
   "devDependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.0",

@@ -186,14 +186,14 @@
   $('flow-play').addEventListener('click', () => { if (index === profiles[id].steps.length - 1 && !playing) { index = 0; playing = true; draw(); } else { playing = !playing; schedule(); } });
   $('flow-previous').addEventListener('click', () => { if (index > 0) { playing = false; index--; draw(); } });
   $('flow-next').addEventListener('click', () => { const next = profiles[id].steps[index + 1]; if (next && (mode !== 'running' || next.phase <= phase)) { playing = false; index++; draw(); } });
-  const tabs = [$('tab-animation'), $('tab-console')];
+  const tabs = [$('tab-animation'), $('tab-console'), $('tab-wireshark')];
   function view(tab) {
     for (const item of tabs) { const active = item === tab; item.setAttribute('aria-selected', String(active)); item.tabIndex = active ? 0 : -1; $(item.getAttribute('aria-controls')).hidden = !active; }
     $('clear-console').hidden = tab !== $('tab-console'); schedule();
   }
   tabs.forEach((tab, i) => {
     tab.addEventListener('click', () => view(tab));
-    tab.addEventListener('keydown', event => { if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return; event.preventDefault(); const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1-i]; view(next); next.focus(); });
+    tab.addEventListener('keydown', event => { if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return; event.preventDefault(); const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (i + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; view(next); next.focus(); });
   });
   new IntersectionObserver(entries => { visible = entries[0].isIntersecting; schedule(); }, { threshold: .1 }).observe(root);
   document.addEventListener('visibilitychange', schedule);

@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Laboratorio de protocolos de red con pruebas reales del navegador y una consola de resultados.">
 <title>Laboratorio de protocolos</title><link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
-<script src="./network.js" defer></script><script src="./scenarios.js" defer></script><script src="./protocol-flow.js" defer></script><script src="./app.js" defer></script>
+<script src="./network.js" defer></script><script src="./scenarios.js" defer></script><script src="./protocol-flow.js" defer></script><script src="./prepared-wireshark.js" defer></script><script src="./app.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Ir al laboratorio</a>
@@ -23,7 +23,7 @@
 </section>
 <section class="console-region" aria-labelledby="console-title">
 <div class="console-heading"><div><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 5 5 5-5 5m7 0h5"/></svg><h2 id="console-title">La prueba, paso a paso</h2></div><button class="text-button" type="button" id="clear-console">Limpiar</button></div>
-<div class="view-tabs" role="tablist" aria-label="Vista de la prueba"><button id="tab-animation" type="button" role="tab" aria-selected="true" aria-controls="animation-view">Animación</button><button id="tab-console" type="button" role="tab" aria-selected="false" aria-controls="console-view" tabindex="-1">Consola</button></div>
+<div class="view-tabs" role="tablist" aria-label="Vista de la prueba"><button id="tab-animation" type="button" role="tab" aria-selected="true" aria-controls="animation-view">Animación</button><button id="tab-console" type="button" role="tab" aria-selected="false" aria-controls="console-view" tabindex="-1">Consola</button><button id="tab-wireshark" type="button" role="tab" aria-selected="false" aria-controls="wireshark-view" tabindex="-1">Wireshark</button></div>
 <section id="animation-view" role="tabpanel" aria-labelledby="tab-animation">
 <div class="flow-top"><label for="flow-protocol">Protocolo</label><select id="flow-protocol" aria-label="Protocolo de la explicación"></select><span id="flow-mode">Vista previa</span></div>
 <div id="protocol-flow" data-protocol="http" data-step="0">
@@ -42,6 +42,15 @@
 <form id="command-form" class="command-form"><label for="command-input" class="prompt">&gt;</label><input id="command-input" name="command" type="text" value="await lab.probar('HTTP')" autocomplete="off" spellcheck="false" aria-label="Comando de prueba" aria-describedby="command-help"><button class="icon-button" type="submit" aria-label="Ejecutar comando"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 5 5-5 5m6 0h5"/></svg></button></form>
 <p id="command-help" class="command-help">lab.probar('DNS') ejecuta una prueba completa con captura y validación.</p>
 </div>
+<section id="wireshark-view" role="tabpanel" aria-labelledby="tab-wireshark" hidden>
+<div class="prepared-toolbar"><label for="wireshark-protocol">Protocolo</label><select id="wireshark-protocol" disabled aria-label="Protocolo de la captura preparada"></select><span>Captura preparada</span></div>
+<p id="prepared-loading" role="status">Cargando las capturas de Wireshark…</p>
+<figure id="prepared-figure" hidden><button id="prepared-enlarge" type="button" class="prepared-preview" aria-label="Ampliar captura de Wireshark"><img id="prepared-image" alt="" width="1920" height="1080"></button><figcaption id="prepared-caption"></figcaption></figure>
+<p id="prepared-criterion"></p><p id="prepared-limitation" hidden></p>
+<div id="prepared-actions" class="prepared-actions" hidden><button id="prepared-fullscreen" type="button" class="text-button">Ampliar captura</button><a id="prepared-original" target="_blank" rel="noopener">Abrir imagen original</a></div>
+<details id="prepared-details" hidden><summary>Ver procedencia y comprobación</summary><p id="prepared-provenance"></p><p id="prepared-filter"></p><pre id="prepared-browser"></pre><p id="prepared-hash"></p></details>
+<p class="prepared-notice">Imagen real de una ejecución guardada. No corresponde a las pruebas nuevas que ejecutes en esta sesión.</p>
+</section>
 </section>
 </div>
 <section class="protocol-section" id="protocolos" aria-labelledby="protocol-title">
@@ -63,6 +72,7 @@
 <details class="raw-details"><summary>Ver datos de la última prueba</summary><pre id="result">Todavía no hay resultados en esta sesión.</pre></details>
 <canvas id="media" width="320" height="180" class="media-source" aria-hidden="true"></canvas>
 <noscript><p>Activa JavaScript para ejecutar las pruebas. La lista de protocolos y las instrucciones siguen disponibles.</p></noscript>
+<dialog id="prepared-dialog" aria-labelledby="prepared-dialog-title"><div class="prepared-dialog-heading"><h2 id="prepared-dialog-title">Wireshark</h2><button id="prepared-close" type="button" class="text-button" autofocus>Cerrar</button></div><img id="prepared-dialog-image" alt=""><p>Captura preparada de una ejecución guardada.</p></dialog>
 </main>
 <footer><span>Trabajo final de Redes y Comunicación de Datos</span><span>La animación es ilustrativa. La consola ejecuta pruebas reales.</span></footer>
 </div>
