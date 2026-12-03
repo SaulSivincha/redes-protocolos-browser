@@ -110,6 +110,7 @@ npm run review:evidence
 - [Matriz de protocolos y reglas de conteo](docs/MATRIZ-PROTOCOLOS.md).
 - [Avance de viabilidad](docs/FASE-1.md).
 - [Resultado de validación](docs/VALIDACION.md).
+- [Índice del informe académico](docs/INDICE-INFORME.md).
 - [Guía de colaboración y commits](CONTRIBUTING.md).
 - [Sistema visual](DESIGN.md).
 - [Skills aplicadas y revisión de diseño](docs/SKILLS.md).
