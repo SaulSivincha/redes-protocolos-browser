@@ -25,6 +25,10 @@ La imagen SCTP muestra DTLS cifrado. La presencia de SCTP se confirma también c
 
 El manifiesto registra la evidencia complementaria de Chrome, consultable en «Ver procedencia y comprobación». Sus hashes comprueban consistencia con los archivos de origen; no constituyen una firma de autoría.
 
+## Ampliación de la imagen
+
+El botón de la esquina superior derecha abre la captura en un modal. GSAP anima su escala y posición desde la miniatura durante 460 ms y desvanece el fondo; el cierre dura 240 ms. Se puede cerrar con el botón, Escape o el fondo. El foco vuelve al control que abrió la imagen, incluso si se interrumpe la apertura. Con movimiento reducido la apertura y el cierre son inmediatos.
+
 ## Archivos y mantenimiento
 
 - `public/evidence/wireshark/*.png`: imágenes originales de la aplicación, preparadas para verse desde cualquier navegador.

@@ -46,3 +46,5 @@ La implementación está en `tcp-gsap.html`, `tcp-gsap.css` y `tcp-gsap.js`, con
 ## Evidencia preparada de Wireshark
 
 El panel principal incorpora una tercera pestaña Wireshark. Presenta una captura auténtica a pantalla completa por protocolo, con selección, ampliación, fecha y detalle de procedencia plegable. La advertencia de evidencia preparada permanece visible; las imágenes no representan las nuevas ejecuciones de la sesión. El visor funciona sin la API del ejecutor y conserva los límites de evidencia cifrada junto a la imagen.
+
+El visor sitúa el control de ampliación en la esquina superior derecha de la captura. La apertura del modal crece desde la miniatura mediante GSAP, con desplazamiento y escala uniformes y fondo gradual; el cierre es más rápido. El modo de movimiento reducido presenta el modal sin transición espacial y se conserva el retorno de foco.

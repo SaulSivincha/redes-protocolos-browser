@@ -38,9 +38,26 @@ try {
   await page.locator('#wireshark-protocol').selectOption('tcp');
   await page.locator('#prepared-fullscreen').click();
   assert(await page.locator('#prepared-dialog').isVisible());
+  await page.waitForTimeout(160);
+  const opening = await page.locator('#prepared-dialog').evaluate(node => ({ opacity: Number(getComputedStyle(node).opacity), transform: getComputedStyle(node).transform }));
+  assert(opening.opacity > 0 && opening.opacity < 1, 'La apertura debe tener una transición visible.');
+  assert.notEqual(opening.transform, 'none');
+  await page.screenshot({ path: out + '/modal-apertura.png', fullPage: true });
+  await page.waitForFunction(() => !document.getElementById('prepared-dialog')!.classList.contains('prepared-dialog-motion'));
   assert((await page.locator('#prepared-dialog-title').innerText()).includes('TCP'));
   await page.screenshot({ path: out + '/ampliada.png', fullPage: true });
-  await page.keyboard.press('Escape'); assert(!await page.locator('#prepared-dialog').isVisible());
+  await page.keyboard.press('Escape'); await page.locator('#prepared-dialog').waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'prepared-fullscreen');
+  // Escape durante la apertura también debe cerrar sin dejar estilos o foco retenidos.
+  await page.locator('#prepared-enlarge').click(); await page.keyboard.press('Escape');
+  await page.locator('#prepared-dialog').waitFor({ state: 'hidden' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#prepared-fullscreen').click();
+  assert.equal(await page.locator('#prepared-dialog').evaluate(node => getComputedStyle(node).opacity), '1');
+  assert.equal(await page.locator('#prepared-dialog').evaluate(node => node.classList.contains('prepared-dialog-motion')), false);
+  await page.screenshot({ path: out + '/modal-reducido.png', fullPage: true });
+  await page.locator('#prepared-close').click(); await page.locator('#prepared-dialog').waitFor({ state: 'hidden' });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.locator('#tab-animation').focus(); await page.keyboard.press('End');
   assert.equal(await page.locator('#tab-wireshark').getAttribute('aria-selected'), 'true');
   await page.keyboard.press('ArrowRight'); assert.equal(await page.locator('#tab-animation').getAttribute('aria-selected'), 'true');
@@ -56,6 +73,6 @@ try {
   await page.locator('#wireshark-protocol:not([disabled])').waitFor({ state: 'attached' }); await page.locator('#tab-wireshark').click();
   await page.waitForFunction(() => (document.getElementById('prepared-image') as HTMLImageElement).naturalWidth === 1920);
   assert.equal(runs, 0); assert.deepEqual(errors, []);
-  await writeFile(out + '/verificacion.json', JSON.stringify({ date: new Date().toISOString(), protocols: 15, checks: ['PNG reales 1920×1080 y hashes coincidentes', 'tramas y procedencia por protocolo', 'tres pestañas con teclado', 'ampliación y cierre con Escape', 'selección sincronizada de protocolo', 'advertencia de evidencia preparada', 'límites de cifrado visibles', 'vistas 320/390/1440 px', 'visualización sin API de pruebas', 'sin iniciar capturas nuevas', 'sin errores JavaScript'] }, null, 2));
+  await writeFile(out + '/verificacion.json', JSON.stringify({ date: new Date().toISOString(), protocols: 15, checks: ['PNG reales 1920×1080 y hashes coincidentes', 'tramas y procedencia por protocolo', 'tres pestañas con teclado', 'botón de esquina, apertura GSAP y cierre con Escape', 'interrupción de apertura y retorno de foco', 'modal sin desplazamiento con movimiento reducido', 'selección sincronizada de protocolo', 'advertencia de evidencia preparada', 'límites de cifrado visibles', 'vistas 320/390/1440 px', 'visualización sin API de pruebas', 'sin iniciar capturas nuevas', 'sin errores JavaScript'] }, null, 2));
   console.log('OK: 15 imágenes, integridad y pestaña Wireshark.');
 } finally { await browser.close(); }
