@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Laboratorio de protocolos de red con pruebas reales del navegador y una consola de resultados.">
 <title>Laboratorio de protocolos</title><link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
-<script src="./network.js" defer></script><script src="./scenarios.js" defer></script><script src="./app.js" defer></script>
+<script src="./network.js" defer></script><script src="./scenarios.js" defer></script><script src="./protocol-flow.js" defer></script><script src="./app.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Ir al laboratorio</a>
@@ -22,11 +22,26 @@
 <div class="network-bottom"><span class="key"><i class="line-key" aria-hidden="true"></i>Enlace</span><span class="key"><i class="packet-key" aria-hidden="true"></i>Mensaje</span><span id="motion-status">Animación activa</span></div>
 </section>
 <section class="console-region" aria-labelledby="console-title">
-<div class="console-heading"><div><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 5 5 5-5 5m7 0h5"/></svg><h2 id="console-title">Consola de pruebas</h2></div><button class="text-button" type="button" id="clear-console">Limpiar</button></div>
+<div class="console-heading"><div><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 5 5 5-5 5m7 0h5"/></svg><h2 id="console-title">La prueba, paso a paso</h2></div><button class="text-button" type="button" id="clear-console">Limpiar</button></div>
+<div class="view-tabs" role="tablist" aria-label="Vista de la prueba"><button id="tab-animation" type="button" role="tab" aria-selected="true" aria-controls="animation-view">Animación</button><button id="tab-console" type="button" role="tab" aria-selected="false" aria-controls="console-view" tabindex="-1">Consola</button></div>
+<section id="animation-view" role="tabpanel" aria-labelledby="tab-animation">
+<div class="flow-top"><label for="flow-protocol">Protocolo</label><select id="flow-protocol" aria-label="Protocolo de la explicación"></select><span id="flow-mode">Vista previa</span></div>
+<div id="protocol-flow" data-protocol="http" data-step="0">
+<div id="flow-actors" class="flow-actors"></div>
+<svg id="flow-scene" class="flow-scene" viewBox="0 0 600 138" role="img" aria-labelledby="flow-scene-title"><title id="flow-scene-title">Participantes y mensaje de la prueba</title><defs><marker id="flow-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 2 8 5 2 8"/></marker></defs><g id="flow-links"></g><g id="flow-nodes"></g><circle id="flow-packet" r="6" cx="0" cy="0"/></svg>
+<div class="flow-caption"><span id="flow-counter">Paso 1</span><strong id="flow-message"></strong></div><p id="flow-explanation"></p>
+<div class="flow-transport"><button id="flow-previous" type="button" class="icon-button" aria-label="Paso anterior"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button><button id="flow-play" type="button" class="text-button">Reproducir explicación</button><button id="flow-next" type="button" class="icon-button" aria-label="Paso siguiente"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button><span id="flow-playback-status"></span></div>
+<div id="flow-steps" class="flow-steps" role="group" aria-label="Pasos de la explicación"></div>
+</div>
+<p id="flow-execution" role="status">Elige un protocolo para explorar su prueba.</p>
+<p class="flow-disclaimer">Secuencia ilustrada, sin escala temporal. Durante la prueba, sus etapas siguen al ejecutor; los mensajes dibujados no son paquetes capturados.</p>
+</section>
+<div id="console-view" role="tabpanel" aria-labelledby="tab-console" hidden>
 <div class="console-toolbar"><span id="browser-name">Detectando navegador…</span><span id="console-state" role="status">Preparando</span></div>
 <div id="console-output" class="console-output" role="log" aria-live="polite" aria-label="Comandos y resultados reales"><p class="console-empty">La consola mostrará los resultados de tus pruebas.</p></div>
 <form id="command-form" class="command-form"><label for="command-input" class="prompt">&gt;</label><input id="command-input" name="command" type="text" value="await lab.probar('HTTP')" autocomplete="off" spellcheck="false" aria-label="Comando de prueba" aria-describedby="command-help"><button class="icon-button" type="submit" aria-label="Ejecutar comando"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 5 5-5 5m6 0h5"/></svg></button></form>
 <p id="command-help" class="command-help">lab.probar('DNS') ejecuta una prueba completa con captura y validación.</p>
+</div>
 </section>
 </div>
 <section class="protocol-section" id="protocolos" aria-labelledby="protocol-title">

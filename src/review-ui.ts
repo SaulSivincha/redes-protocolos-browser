@@ -88,6 +88,7 @@ try {
     sizes.push({ width, ...dimensions });
     if (dimensions.scroll > dimensions.client) throw new Error('Desbordamiento horizontal en ' + width);
   }
+  await page.locator('#tab-console').click();
   await page.locator('#command-input').fill('await lab.noExiste()');
   await page.locator('#command-input').press('Enter');
   if (!await page.locator('.console-result.error').count()) throw new Error('Falta el estado de comando inválido.');

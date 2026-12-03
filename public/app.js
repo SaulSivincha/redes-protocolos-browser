@@ -35,6 +35,7 @@
   }
   function select(id) {
     selected = id;
+    window.protocolFlow?.select(id);
     const protocol = catalog.find(item => item.id === id);
     buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.test === id)));
     primary.querySelector('span').textContent = 'Demostrar ' + (protocol?.name || id);
@@ -90,6 +91,7 @@
       }
       seen = job.events.length;
       progress.textContent = job.stage;
+      window.protocolFlow?.update(job);
       if (job.state !== 'running') {
         showEvidence(job);
         session.push(job);
@@ -109,6 +111,7 @@
     const protocol = catalog.find(item => item.id === id);
     if (!protocol) throw new Error('Elige uno de los 15 protocolos de la lista.');
     select(id); lock(true);
+    window.protocolFlow?.start(id);
     document.querySelector('#evidence-panel').hidden = true;
     currentJob = undefined;
     const status = document.querySelector('#state-' + id); status.textContent = 'Ejecutando…'; status.dataset.state = 'running';
@@ -118,6 +121,7 @@
       const job = await request('/api/runs', { method: 'POST', body: JSON.stringify({ protocol: id, visible: document.querySelector('#show-browser').checked }) });
       return await watch(job.id, protocol);
     } catch (error) {
+      window.protocolFlow?.fail(error.message);
       log('Error', error.message, 'error'); state.textContent = 'Error de ejecución'; state.dataset.state = 'error';
       progress.textContent = error.message; status.textContent = 'Falló'; status.dataset.state = 'error';
     } finally { lock(false); }
@@ -128,6 +132,7 @@
   };
   buttons.forEach(button => button.addEventListener('click', () => run(button.dataset.test)));
   primary.addEventListener('click', () => run(selected));
+  document.addEventListener('lab:preview', event => { if (!busy) select(event.detail); });
   document.querySelector('#command-form').addEventListener('submit', event => {
     event.preventDefault();
     const match = /^(?:await\s+)?lab\.probar\(\s*['"]([a-z0-9]+)['"]\s*\);?$/i.exec(input.value.trim());
@@ -160,6 +165,7 @@
       if (value.active) {
         const job = await request('/api/runs/' + value.active);
         const protocol = catalog.find(item => item.name === job.protocol); select(protocol.id);
+        window.protocolFlow?.start(protocol.id);
         await watch(job.id, protocol);
       }
     } catch (error) {
