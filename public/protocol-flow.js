@@ -1,225 +1,236 @@
+/* Reproductor GSAP común. La timeline es ilustrativa; el veredicto sólo viene del ejecutor. */
 (() => {
-  if (!document.querySelector('#protocol-flow')) return;
-  // Cada paso explica una operación; sus mensajes no son eventos de captura.
-  const step = (from, to, title, detail, phase = 2) => ({ from, to, title, detail, phase });
-  const peerActors = [['Chrome A', 'Emisor WebRTC'], ['Chrome B', 'Receptor WebRTC'], ['TShark', 'Análisis de captura']];
-  const webActors = [['Chrome', 'Perfil temporal'], ['Servidor local', 'Servicio de prueba'], ['TShark', 'Análisis de captura']];
-  const profiles = {
-    http: { name: 'HTTP', actors: webActors, steps: [
-      step(0, 1, 'Pedir un recurso', 'Chrome envía GET /api/echo con un nonce: un identificador que hace única esta solicitud.'),
-      step(1, 0, 'Recibir la respuesta', 'El servidor responde HTTP 200 y devuelve el mismo nonce dentro de un JSON.'),
-      step(0, 0, 'Comparar el identificador', 'JavaScript comprueba que el identificador recibido coincide con el enviado.') ] },
-    dns: { name: 'DNS', actors: [['Chrome', 'Resolvedor del perfil'], ['DNS local', 'DNS sobre HTTPS'], ['Servidor HTTP', '127.0.0.1'], ['TShark', 'Análisis de captura']], steps: [
-      step(0, 1, 'Preguntar por el nombre', 'El resolvedor de Chrome consulta un nombre nuevo de redes.test dentro de una conexión HTTPS.'),
-      step(1, 0, 'Obtener una dirección', 'El resolvedor local responde a la consulta A con 127.0.0.1. También pueden existir consultas de otros tipos.'),
-      step(0, 2, 'Usar la dirección resuelta', 'Chrome utiliza esa dirección para abrir la página HTTP de la prueba. No se cambia el DNS del sistema.') ] },
-    tcp: { name: 'TCP', actors: webActors, steps: [
-      step(0, 1, 'SYN: iniciar conexión', 'La pila TCP que utiliza Chrome pide abrir una conexión con el servidor.'),
-      step(1, 0, 'SYN + ACK: aceptar', 'El servidor acepta y confirma la solicitud de establecimiento.'),
-      step(0, 1, 'ACK: confirmar', 'El cliente confirma. La conexión puede transportar los datos HTTP.'),
-      step(0, 1, 'Transportar la solicitud', 'El GET con nonce permite localizar el flujo TCP de esta prueba y buscar su SYN y SYN/ACK.') ] },
-    udp: { name: 'UDP', actors: peerActors, steps: [
-      step(0, 1, 'Elegir los puertos', 'Dos RTCPeerConnection dentro del mismo Chrome intercambian sus candidatos ICE mediante JavaScript.'),
-      step(0, 1, 'Enviar datagramas', 'WebRTC envía mensajes de conectividad y transporte en datagramas UDP.'),
-      step(1, 0, 'Intercambiar tráfico de la sesión', 'El otro extremo envía sus respuestas y control. UDP no incorpora confirmaciones de entrega propias.') ] },
-    ipv4: { name: 'IPv4', actors: webActors, steps: [
-      step(0, 1, 'Dirigir a 127.0.0.1', 'Chrome solicita un recurso al servidor de loopback IPv4.'),
-      step(0, 1, 'Encapsular en IPv4', 'La pila del sistema transporta la solicitud TCP/HTTP en paquetes con cabecera IPv4.'),
-      step(1, 0, 'Responder por loopback', 'La respuesta devuelve el nonce y la dirección del cliente. Los dos extremos están en este equipo.') ] },
-    ipv6: { name: 'IPv6', actors: [['Chrome', 'Perfil temporal'], ['Servidor IPv6', 'Loopback ::1'], ['TShark', 'Análisis de captura']], steps: [
-      step(0, 1, 'Navegar a ::1', 'Chrome abre http://[::1]:puerto/probe.html con un identificador de esta ejecución.'),
-      step(0, 1, 'Enviar por IPv6', 'La solicitud HTTP viaja sobre TCP dentro de paquetes con cabecera IPv6.'),
-      step(1, 0, 'Recibir la página', 'Chrome registra ::1 como dirección remota. Esta prueba demuestra IPv6 local, no acceso IPv6 a Internet.') ] },
-    tls: { name: 'TLS', actors: webActors, steps: [
-      step(0, 1, 'ClientHello', 'Chrome inicia la negociación TLS del servicio HTTPS local.'),
-      step(1, 0, 'Negociar el canal seguro', 'El servidor responde con ServerHello y los demás mensajes de negociación. Se usa un certificado del laboratorio.'),
-      step(0, 1, 'Enviar HTTP protegido', 'Tras completar TLS, la solicitud HTTP viaja cifrada. La excepción de certificado se limita al Chrome temporal.'),
-      step(1, 0, 'Recibir HTTPS', 'Chrome registra la versión TLS y los detalles de seguridad de la respuesta.') ] },
-    websocket: { name: 'WebSocket', actors: webActors, steps: [
-      step(0, 1, 'Solicitar Upgrade', 'Chrome inicia el cambio del intercambio HTTP a WebSocket.'),
-      step(1, 0, '101 Switching Protocols', 'El servidor acepta el cambio y queda abierto el canal WebSocket.'),
-      step(0, 1, 'Enviar un mensaje único', 'Chrome envía una trama de texto con ws- y un identificador nuevo.'),
-      step(1, 0, 'Devolver el eco', 'El servidor devuelve el texto. JavaScript exige que coincida exactamente con el enviado.') ] },
-    quic: { name: 'QUIC', actors: [['Chrome', 'HTTP/3'], ['Caddy local', 'QUIC sobre UDP'], ['TShark', 'Análisis de captura']], steps: [
-      step(0, 1, 'Iniciar QUIC', 'Chrome envía paquetes QUIC Initial al puerto UDP del Caddy temporal.'),
-      step(1, 0, 'Negociar protección', 'QUIC integra TLS 1.3 para establecer las claves del transporte. Este intercambio se muestra resumido.'),
-      step(0, 1, 'Pedir por HTTP/3', 'Chrome solicita el recurso con el identificador de la ejecución mediante HTTP/3.'),
-      step(1, 0, 'Responder con h3', 'Caddy devuelve el contenido. CDP debe registrar h3 y el cuerpo debe contener el identificador esperado.') ] },
-    stun: { name: 'STUN', actors: peerActors, steps: [
-      step(0, 1, 'Compartir candidatos ICE', 'Los dos extremos locales intercambian sus direcciones mediante JavaScript, sin un servidor STUN público.'),
-      step(0, 1, 'Binding Request', 'Un extremo usa un mensaje STUN para comprobar la conectividad con el otro.'),
-      step(1, 0, 'Binding Success Response', 'El otro extremo responde. Las comprobaciones ICE también se realizan en el sentido contrario.') ] },
-    turn: { name: 'TURN', actors: [['Chrome A', 'WebRTC con relay'], ['coturn local', 'Retransmisión TURN'], ['Chrome B', 'WebRTC con relay'], ['TShark', 'Análisis de captura']], steps: [
-      step(0, 1, 'Reservar un relay para A', 'Chrome A solicita Allocate y se autentica con credenciales temporales del laboratorio.'),
-      step(1, 0, 'Entregar la dirección relay', 'coturn responde Allocate Success y asigna una dirección de retransmisión.'),
-      step(2, 1, 'Reservar un relay para B', 'Chrome B también obtiene un relay. iceTransportPolicy obliga a usar retransmisión.'),
-      step(0, 1, 'Enviar hacia el relay', 'Tras intercambiar SDP y candidatos, el tráfico de la sesión se dirige al relay remoto.'),
-      step(1, 2, 'Retransmitir al receptor', 'coturn entrega el tráfico al otro extremo. El resultado debe mostrar relay seleccionado en ambos lados.') ] },
-    dtls: { name: 'DTLS', actors: peerActors, steps: [
-      step(0, 1, 'Preparar el transporte ICE', 'Los extremos negocian SDP y seleccionan conectividad para WebRTC.'),
-      step(0, 1, 'Negociar DTLS', 'Los extremos intercambian mensajes de handshake DTLS sobre UDP. A y B no fijan aquí el rol de cliente.'),
-      step(1, 0, 'Completar la negociación', 'El transporte DTLS alcanza connected. Chrome proporciona ese estado y el cifrado negociado.') ] },
-    sctp: { name: 'SCTP', actors: peerActors, steps: [
-      step(0, 1, 'Anunciar el canal de datos', 'La negociación SDP incluye a=sctp-port. Primero se establece el transporte ICE y DTLS.'),
-      step(0, 1, 'Establecer SCTP sobre DTLS', 'Los extremos establecen la asociación SCTP y abren RTCDataChannel sobre el transporte protegido.'),
-      step(0, 1, 'Entregar el mensaje', 'Chrome A envía redes-identificador y Chrome B registra el mismo texto.'),
-      step(0, 0, 'Consultar el transporte', 'La API debe indicar SCTP conectado. La captura muestra DTLS cifrado: no se afirma descifrar SCTP.') ] },
-    srtp: { name: 'SRTP', actors: peerActors, steps: [
-      step(0, 0, 'Crear vídeo sintético', 'Un canvas genera vídeo con captureStream(). No se utiliza cámara ni micrófono.'),
-      step(0, 1, 'Establecer claves para medios', 'ICE y DTLS preparan la sesión. DTLS-SRTP deriva las claves que protegerán el vídeo.'),
-      step(0, 1, 'Transmitir vídeo protegido', 'Los paquetes SRTP viajan por UDP. El vídeo no se transporta como carga de DTLS.'),
-      step(1, 1, 'Registrar la recepción', 'getStats() registra paquetes recibidos y su SSRC. El contenido multimedia sigue cifrado.') ] },
-    srtcp: { name: 'SRTCP', actors: peerActors, steps: [
-      step(0, 1, 'Establecer la sesión multimedia', 'ICE y DTLS-SRTP preparan las claves. El emisor comienza a enviar vídeo protegido.'),
-      step(1, 0, 'Enviar informes de recepción', 'El receptor devuelve control RTCP protegido mediante SRTCP.'),
-      step(0, 1, 'Intercambiar control protegido', 'El control utiliza el transporte UDP de la sesión junto con los medios.'),
-      step(0, 0, 'Consultar informes remotos', 'Chrome registra remote-inbound-rtp y mediciones de ida y vuelta. El informe no se descifra.') ] },
-  };
-  const criteria = {
-    http: 'TShark relaciona el GET único con su respuesta 200 mediante http.request_in.',
-    dns: 'Con las claves del perfil temporal, TShark lee la consulta DoH y la respuesta A del nombre navegado.',
-    tcp: 'TShark busca SYN y SYN/ACK en el flujo TCP de la solicitud HTTP identificada por nonce.',
-    udp: 'Los puertos UDP y el intervalo de la captura se contrastan con los candidatos WebRTC.',
-    ipv4: 'La solicitud única debe tener cabecera IPv4 y coincidir con la dirección usada en Chrome.',
-    ipv6: 'La URL de esta ejecución debe aparecer en paquetes IPv6 y Chrome debe registrar ::1.',
-    tls: 'La versión TLS observada por Chrome se contrasta con un ClientHello en el puerto HTTPS.',
-    websocket: 'El eco exacto en Chrome se contrasta con tramas WebSocket del servidor local.',
-    quic: 'Chrome debe registrar h3 y TShark reconocer QUIC con versión en el puerto de Caddy.',
-    stun: 'TShark busca Binding Request y Success Response en los puertos de la sesión conectada.',
-    turn: 'Se contrastan Allocate Request y Success con relay seleccionado en ambos extremos.',
-    dtls: 'Se exige estado DTLS connected y mensajes de negociación en la captura de la sesión.',
-    sctp: 'Se exige SCTP conectado, entrega exacta y a=sctp-port en SDP, correlacionados con DTLS capturado.',
-    srtp: 'Se contrastan el perfil SRTP negociado, los paquetes recibidos y el SSRC visible en la captura.',
-    srtcp: 'Se contrastan informes remotos, el perfil negociado y la estructura SRTCP con índice y bit E activo.',
-  };
-  for (const [id, profile] of Object.entries(profiles)) {
-    profile.steps.unshift(step(null, null, 'Preparar y capturar', 'El ejecutor prepara los servicios e inicia dumpcap antes de abrir el Chrome temporal.', 0));
-    profile.steps.push(step(0, profile.actors.length - 1, 'Contrastar con la captura', criteria[id], 3));
-  }
   const $ = id => document.getElementById(id);
-  const root = $('protocol-flow'), select = $('flow-protocol');
+  if (!$('protocol-flow')) return;
+  const stories = window.labStories;
+  if (!stories || !window.gsap || !window.MotionPathPlugin || !window.DrawSVGPlugin) {
+    $('flow-execution').textContent = 'No se pudo cargar el reproductor local. La consola y Wireshark siguen disponibles.';
+    return;
+  }
+  gsap.registerPlugin(MotionPathPlugin, DrawSVGPlugin);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let id = 'http', index = 0, playing = false, timer, animation, remaining = 3000, started = 0;
-  let visible = true, mode = 'preview', phase = 0, lastJob;
+  const root = $('protocol-flow'), select = $('flow-protocol');
   const ns = 'http://www.w3.org/2000/svg';
-  const svg = (name, attrs) => { const node = document.createElementNS(ns, name); for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value); return node; };
-  const activeStep = () => profiles[id].steps[index];
-  const point = actor => 600 * (actor + .5) / profiles[id].actors.length;
-  function suspend() {
-    if (timer) { clearTimeout(timer); timer = undefined; remaining = Math.max(0, remaining - (performance.now() - started)); }
-    animation?.pause();
+  const node = (name, attrs = {}, text) => {
+    const item = document.createElementNS(ns, name);
+    Object.entries(attrs).forEach(([key, value]) => item.setAttribute(key, String(value)));
+    if (text !== undefined) item.textContent = text;
+    return item;
+  };
+  let id = 'http', timeline, frames = [], participants = [], history = [], index = -1;
+  let mode = 'preview', lastJob, visible = true, wantsPlay = false;
+  let story, startStates = [], endStates = [];
+  const timeLabel=value=>Math.floor(value/60)+':'+String(Math.floor(value%60)).padStart(2,'0');
+  const status = text => { $('flow-playback-status').textContent = text; };
+  const valid = value => Object.hasOwn(stories, value);
+  const routePoint = (x, other) => x + (other > x ? 65 : -65);
+  function permitted() { return visible && !document.hidden && !$('animation-view').hidden; }
+  function sync() {
+    if (!timeline) return;
+    if (wantsPlay && permitted() && !reduced.matches) timeline.play(); else timeline.pause();
+    render();
   }
-  function canPlay() { return playing && visible && !document.hidden && !$('animation-view').hidden; }
-  function schedule() {
-    suspend();
-    $('flow-play').textContent = playing ? 'Pausar explicación' : index === profiles[id].steps.length - 1 ? 'Repetir explicación' : 'Reproducir explicación';
-    $('flow-play').setAttribute('aria-pressed', String(playing));
-    $('flow-playback-status').textContent = reduced.matches ? 'Movimiento reducido' : '';
-    if (!canPlay()) return;
-    if (!reduced.matches) animation?.play();
-    started = performance.now();
-    timer = setTimeout(() => {
-      timer = undefined;
-      const next = profiles[id].steps[index + 1];
-      if (!next) { playing = false; schedule(); return; }
-      if (mode === 'running' && next.phase > phase) { remaining = 300; $('flow-playback-status').textContent = 'Esperando al ejecutor'; schedule(); return; }
-      index++; draw();
-    }, remaining);
+  function makeDevice(actor, x, index) {
+    const group = node('g', {class:'flow-device', transform:`translate(${x} 100)`});
+    const disc = node('circle', {r:56, class:'flow-device-disc'});
+    const outline = actor.type === 'server' ? 'M-25-36H25V36H-25ZM-15-12H15M-15 12H15' : actor.type === 'stack' ? 'M-35-14 0-31 35-14 0 3ZM-35 0 0 17 35 0M-35 14 0 31 35 14' : 'M-36-25H36V21H-36ZM-15 37H15M0 21V37';
+    const halo = node('circle', {r:65,class:'flow-receive-halo'});
+    group.append(halo, disc, node('path', {d:outline,class:'flow-device-outline'}));
+    group.append(node('text',{x:0,y:-78,'text-anchor':'middle',class:'flow-device-index','aria-hidden':'true'},String(index+1)));
+    if (actor.type === 'server') for (const y of [-24,0,24]) group.append(node('circle',{cx:-14,cy:y,r:2.5,class:'flow-device-indicator'}));
+    $('flow-nodes').append(group);
+    return {group, halo};
   }
-  function draw() {
-    suspend(); animation?.cancel(); animation = undefined; remaining = 3000;
-    const profile = profiles[id], current = activeStep();
-    root.dataset.protocol = id; root.dataset.step = String(index);
-    $('flow-actors').style.setProperty('--actor-count', profile.actors.length);
-    $('flow-actors').replaceChildren(...profile.actors.map(([name, role], actor) => {
-      const element = document.createElement('div'); element.className = 'flow-actor';
-      element.dataset.active = String(actor === current.from || actor === current.to);
-      const title = document.createElement('strong'); title.textContent = name;
-      const subtitle = document.createElement('span'); subtitle.textContent = role;
-      element.append(title, subtitle); return element;
-    }));
-    $('flow-nodes').replaceChildren(...profile.actors.map((_, actor) => {
-      const group = svg('g', { transform: `translate(${point(actor)} 94)`, class: 'flow-node', 'data-active': String(actor === current.from || actor === current.to) });
-      group.append(svg('circle', { r: 23 }), svg('path', { d: actor === profile.actors.length - 1 ? 'M-9 8V1M0 8V-9M9 8V-3M-13 13H13' : actor === 0 ? 'M-12-8H12V7H-12ZM-5 13H5M0 7V13' : 'M-11-11H11V11H-11ZM-6-4H6M-6 3H6' }));
-      return group;
-    }));
-    const links = $('flow-links'); links.replaceChildren();
-    // Las líneas base describen relaciones, la curva azul el mensaje explicado.
-    for (let a = 0; a < profile.actors.length - 1; a++) links.append(svg('path', { d: `M${point(a) + 24} 94H${point(a + 1) - 24}`, class: 'flow-base' }));
-    const packet = $('flow-packet'); packet.style.opacity = '0'; packet.style.transform = 'none';
-    if (current.from !== null && current.to !== null) {
-      let x0 = point(current.from), x1 = point(current.to), y0 = 70, y1 = 70;
-      const same = current.from === current.to;
-      if (same) { x0 -= 16; x1 += 16; }
-      const mid = (x0 + x1) / 2, peak = same ? 2 : 8;
-      links.append(svg('path', { d: `M${x0} ${y0}Q${mid} ${peak} ${x1} ${y1}`, class: 'flow-message-path', 'marker-end': 'url(#flow-arrow)' }));
-      const frames = Array.from({ length: 25 }, (_, n) => { const t = n / 24, x = (1-t)**2*x0 + 2*(1-t)*t*mid + t*t*x1, y = (1-t)**2*y0 + 2*(1-t)*t*peak + t*t*y1; return { transform: `translate(${x}px, ${y}px)` }; });
-      packet.style.opacity = '1';
-      packet.style.transform = frames.at(-1).transform;
-      if (!reduced.matches) { animation = packet.animate(frames, { duration: 1000, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'forwards' }); animation.pause(); }
+  function makePacket(step, i) {
+    const group = node('g', {id: i === 1 ? 'flow-packet' : `flow-packet-${i}`,class:'flow-packet', 'data-tone':step.tone,'data-kind':step.kind || 'message'});
+    // Caja invisible de alineación: el mensaje visible es un símbolo con nombre, no un bloque relleno.
+    group.append(node('rect',{x:-180,y:-64,width:360,height:340,class:'flow-packet-bounds'}));
+    group.append(node('circle',{r:20,class:'flow-message-disc'}));
+    const glyph = step.kind === 'media' ? 'M-9-10H9V10H-9ZM-9-5H9M-9 5H9M-3-10V10M3-10V10' : step.kind === 'report' ? 'M-10-12H10V12H-10ZM-5 5V0M0 5V-5M5 5V-8' : step.kind === 'datagram' ? 'M-11-8H11V8H-11ZM-5-8V8' : step.kind === 'protected' ? 'M-9-2H9V11H-9ZM-5-2V-7Q0-14 5-7V-2' : 'M-12-8H12V8H-12ZM-12-8 0 1 12-8';
+    group.append(node('path',{d:glyph,class:'flow-message-icon'}));
+    group.append(node('text',{y:-31,'text-anchor':'middle',class:'flow-packet-label','data-label':step.label},step.label));
+    $('flow-messages').append(group);
+    return group;
+  }
+  function fitPacketLabels() {
+    const width=$('flow-scene').getBoundingClientRect().width;
+    if (!width) return;
+    // Convertir el tamaño rem de la interfaz a unidades SVG para conservar 14 px físicos.
+    const target=parseFloat(getComputedStyle($('flow-scene')).fontSize);
+    const compact=width<600, size=target*900/width;
+    $('flow-scene').setAttribute('viewBox',compact?'0 -16 900 380':'0 -16 900 232');
+    $('flow-scene').style.aspectRatio=compact?'900 / 396':'900 / 248';
+    $('flow-nodes').querySelectorAll('.flow-device-index').forEach(label=>{label.style.fontSize=size+'px';});
+    $('flow-messages').querySelectorAll('text').forEach(label=>{
+      label.style.fontSize=size+'px'; label.replaceChildren();
+      const text=label.dataset.label;
+      const lines=[];
+      if (compact) {
+        const words=text.split(' ').flatMap(word=>word.length>10?(word.match(new RegExp('.{1,'+Math.ceil(word.length/Math.ceil(word.length/10))+'}','g'))||[word]):[word]);
+        for (const word of words) {
+          if (lines.length && lines.at(-1).length+1+word.length<=10) lines[lines.length-1]+=' '+word;
+          else lines.push(word);
+        }
+      } else lines.push(text);
+      lines.forEach((line,i)=>label.append(node('tspan',{x:0,y:compact?54+i*(size+4):-31},line)));
+    });
+  }
+  function build(value) {
+    timeline?.kill();
+    id = value; story = stories[id]; index = -1; wantsPlay = false; frames = []; history = []; participants = [];
+    delete root.dataset.renderKey;
+    root.dataset.protocol = id; root.dataset.engine = 'gsap'; select.value = id;
+    for (const name of ['flow-links','flow-nodes','flow-routes','flow-messages','flow-actors','flow-steps','flow-sequence']) $(name).replaceChildren();
+    $('flow-transport-stack').textContent = story.transport;
+    $('flow-scope').textContent = story.scope;
+    $('flow-criterion').textContent = 'Criterio real: ' + story.criteria;
+    const xs = story.actors.length === 2 ? [150,750] : [120,450,780];
+    story.actors.forEach((actor, a) => {
+      const heading = document.createElement('div'); heading.className = 'flow-actor'; heading.style.left = xs[a] / 9 + '%';
+      const name = document.createElement('strong'); name.textContent = actor.name;
+      const number = document.createElement('span'); number.className='flow-actor-index';number.textContent=String(a+1);number.setAttribute('aria-hidden','true');
+      const role = document.createElement('span'); role.textContent = actor.role;
+      const state = document.createElement('span'); state.className = 'flow-actor-state'; state.textContent = story.initial[a];
+      heading.append(number, name, role, state); $('flow-actors').append(heading);
+      participants.push({...makeDevice(actor,xs[a],a), state, heading});
+    });
+    const bases = [];
+    for (let a = 0; a < xs.length - 1; a++) {
+      const d = `M${xs[a] + 57} 100H${xs[a+1] - 57}`;
+      $('flow-links').append(node('path',{d,class:'flow-link-base'}));
+      const active = node('path',{d,class:'flow-link-active'}); $('flow-links').append(active); bases.push(active);
     }
-    $('flow-scene-title').textContent = current.title + '. ' + current.detail;
-    $('flow-counter').textContent = `Paso ${index + 1} de ${profile.steps.length}`;
-    $('flow-message').textContent = current.title;
-    $('flow-explanation').textContent = current.detail;
-    $('flow-steps').replaceChildren(...profile.steps.map((item, i) => {
-      const button = document.createElement('button'); button.type = 'button'; button.textContent = String(i + 1);
-      button.setAttribute('aria-label', `Paso ${i + 1}: ${item.title}`);
-      button.setAttribute('aria-current', i === index ? 'step' : 'false');
-      button.disabled = mode === 'running' && item.phase > phase;
-      button.addEventListener('click', () => { playing = false; index = i; draw(); }); return button;
-    }));
-    $('flow-previous').disabled = index === 0;
-    const next = profile.steps[index + 1];
-    $('flow-next').disabled = !next || (mode === 'running' && next.phase > phase);
-    schedule();
+    timeline = gsap.timeline({paused:true,defaults:{ease:'power2.out'},onUpdate:render,onComplete:() => {wantsPlay=false;timeline.pause();render();status('Explicación completada. Puedes recorrerla o repetirla.');}});
+    let cursor = 0;
+    startStates = []; endStates = [];
+    story.steps.forEach((step, i) => {
+      const duration = step.duration || 5, moving = step.from !== null && step.from !== step.to;
+      const arrival = i === 0 ? 0 : cursor + (moving ? 3.05 : Math.min(1.6,duration-.3));
+      frames.push({start:cursor,end:cursor+duration,stop:i === 0 ? 0 : i === story.steps.length-1 ? cursor+duration : cursor+duration-.5,arrival,step});
+      const previous = i ? endStates[i-1] : story.initial;
+      startStates.push(previous.map((text,a) => step.send?.[a] || text)); endStates.push(step.states);
+      timeline.addLabel('stage-'+i,cursor);
+      timeline.to({elapsed:0},{elapsed:duration,duration,ease:'none'},cursor);
+      const control = document.createElement('button'); control.type='button'; control.textContent=step.label;
+      control.title=step.title; control.setAttribute('aria-label',step.label+': '+step.title);
+      control.addEventListener('click',()=>seek(i)); $('flow-steps').append(control);
+      if (i > 0) {
+        const row = document.createElement('li');
+        const entry = document.createElement('button'); entry.type='button'; entry.textContent=step.label+' · '+(moving ? story.actors[step.from].name+' → '+story.actors[step.to].name : 'Acción local');
+        entry.addEventListener('click',()=>seek(i)); row.append(entry); $('flow-sequence').append(row); history.push({row,index:i});
+        const packet = makePacket(step,i); frames[i].packet = packet;
+        gsap.set(packet,{autoAlpha:0});
+        const from = xs[step.from], to = xs[step.to];
+        const x0 = moving ? routePoint(from,to) : from-24, x1 = moving ? routePoint(to,from) : from+24;
+        const d = moving ? (Math.abs(step.to-step.from)>1 ? `M${x0} 80Q450 15 ${x1} 80` : `M${x0} 100H${x1}`) : `M${x0} 80Q${from} 50 ${x1} 80`;
+        const path = node('path',{id:`flow-route-${i}`,d,class:'flow-motion-path'}); $('flow-routes').append(path);
+        timeline.fromTo(packet,{autoAlpha:1,motionPath:{path,align:path,alignOrigin:[.5,64/340],start:0,end:0}}, {autoAlpha:1,motionPath:{path,align:path,alignOrigin:[.5,64/340],start:0,end:1},duration:arrival-cursor-.35,ease:'power1.inOut',immediateRender:false},cursor+.35);
+        timeline.set(packet,{autoAlpha:0},arrival);
+        const halo = participants[step.to].halo;
+        gsap.set(halo,{autoAlpha:0,transformOrigin:'50% 50%'});
+        timeline.fromTo(halo,{autoAlpha:.8,scale:.94},{autoAlpha:0,scale:1.13,duration:.4,immediateRender:false},arrival);
+        if (step.activate) timeline.to(bases,{drawSVG:'100%',duration:.3},arrival);
+      }
+      cursor += duration;
+    });
+    gsap.set(bases,{drawSVG:'0% 0%'});
+    $('flow-progress').max=String(timeline.duration());
+    $('flow-progress').disabled=false;
+    root.dataset.execution=mode;
+    fitPacketLabels();timeline.time(0);render();
+  }
+  function render() {
+    if (!timeline || !frames.length) return;
+    const time=timeline.time();
+    const current = frames.findLastIndex(frame => time >= frame.start);
+    const frame=frames[Math.max(0,current)], step=frame.step;
+    const arrived = time >= frame.arrival;
+    for (const [key,value] of Object.entries({step:String(Math.max(0,current)),playing:String(!timeline.paused()),arrived:String(arrived),tone:step.tone})) if (root.dataset[key]!==value) root.dataset[key]=value;
+    $('flow-progress').value=String(time);
+    $('flow-progress-fill').style.transform='scaleX('+time/timeline.duration()+')';
+    const clock=timeLabel(time)+' / '+timeLabel(timeline.duration());
+    if ($('flow-time').textContent!==clock) $('flow-time').textContent=clock;
+    $('flow-progress').setAttribute('aria-valuetext',step.label+' · '+(arrived?'Etapa completada':'Intercambio en curso'));
+    const playLabel=reduced.matches ? 'Avanzar' : !timeline.paused() ? 'Pausar' : time>=timeline.duration() ? 'Repetir' : 'Reproducir';
+    if ($('flow-play').textContent!==playLabel) $('flow-play').textContent=playLabel;
+    $('flow-play').setAttribute('aria-pressed',String(!timeline.paused()));
+    $('flow-previous').disabled=current<=0;
+    $('flow-next').disabled=current===frames.length-1;
+    // DOM textual sólo cuando cambia de etapa o cambia la llegada; no reconstruir por frame.
+    const key=current+':'+arrived;
+    if (root.dataset.renderKey!==key) {
+      root.dataset.renderKey=key;
+      participants.forEach((actor,a) => {
+        actor.state.textContent=(arrived?endStates[current]:startStates[current])[a];
+        actor.heading.dataset.active=String(a===step.from||a===step.to);
+        actor.group.dataset.active=actor.heading.dataset.active;
+        actor.heading.dataset.tone=/ESTABLISHED|connected|OPEN|Claves preparadas|Canal TLS preparado|Protección preparada|Relay disponible/.test(actor.state.textContent) ? 'success' : arrived && current>0 ? (step.tone==='pending'?'pending':'success') : step.tone;
+      });
+
+      $('flow-message').textContent=step.title;
+      $('flow-explanation').textContent=step.detail;
+      $('flow-scene-title').textContent=step.label+'. '+step.detail;
+      $('flow-direction').hidden=step.from===null;
+      $('flow-direction').textContent=step.from===null ? 'Participantes preparados' : step.from===step.to ? story.actors[step.from].name+' · acción local' : story.actors[step.from].name+' → '+story.actors[step.to].name;
+      $('flow-event').textContent=current===0 ? 'Inicio de la explicación' : arrived ? (step.from===step.to?'Operación ilustrada completada':step.label+' recibido en la ilustración') : 'Intercambio ilustrativo en curso';
+      $('flow-counter').textContent=`Etapa ${current+1} de ${frames.length} · ${time.toFixed(1)} / ${timeline.duration()} s ilustrativos`;
+      $('flow-fields').textContent=step.field || 'Mensaje: '+step.label;
+      [...$('flow-steps').children].forEach((button,i)=>button.setAttribute('aria-current',i===current?'step':'false'));
+      history.forEach(item => { item.row.hidden=time<frames[item.index].arrival; });
+      const stages=$('flow-steps'), selectedStage=stages.children[current];
+      if (stages.scrollWidth > stages.clientWidth && selectedStage) stages.scrollLeft += selectedStage.getBoundingClientRect().left-stages.getBoundingClientRect().left-8;
+    }
+    index=current;
+  }
+  function seek(stage) {
+    if (!frames[stage]) return;
+    wantsPlay=false;timeline.pause().time(frames[stage].stop);render();
+    status(reduced.matches?'Movimiento reducido: etapa completa, sin desplazamiento.':'Etapa seleccionada. Puedes reproducir desde aquí.');
   }
   function choose(value) {
-    if (!profiles[value] || (id === value && lastJob)) return;
-    id = value; index = 0; playing = false; mode = 'preview'; phase = 0; lastJob = undefined;
-    root.dataset.execution = mode; select.value = value; $('flow-mode').textContent = 'Vista previa';
-    $('flow-execution').textContent = 'Explora los pasos o pulsa Demostrar ' + profiles[id].name + ' para ejecutar la prueba real.';
-    draw();
+    if (!valid(value) || (mode==='running' && lastJob)) return;
+    mode='preview';lastJob=undefined;
+    $('flow-mode').textContent='Vista previa';
+    $('flow-execution').textContent='Explicación disponible sin capturas. Ejecutar '+stories[value].name+' inicia una prueba real.';
+    build(value);
   }
-  for (const [value, profile] of Object.entries(profiles)) { const option = document.createElement('option'); option.value = value; option.textContent = profile.name; select.append(option); }
-  select.addEventListener('change', () => { choose(select.value); document.dispatchEvent(new CustomEvent('lab:preview', { detail: id })); });
-  $('flow-play').addEventListener('click', () => { if (index === profiles[id].steps.length - 1 && !playing) { index = 0; playing = true; draw(); } else { playing = !playing; schedule(); } });
-  $('flow-previous').addEventListener('click', () => { if (index > 0) { playing = false; index--; draw(); } });
-  $('flow-next').addEventListener('click', () => { const next = profiles[id].steps[index + 1]; if (next && (mode !== 'running' || next.phase <= phase)) { playing = false; index++; draw(); } });
-  const tabs = [$('tab-animation'), $('tab-console'), $('tab-wireshark')];
-  function view(tab) {
-    for (const item of tabs) { const active = item === tab; item.setAttribute('aria-selected', String(active)); item.tabIndex = active ? 0 : -1; $(item.getAttribute('aria-controls')).hidden = !active; }
-    $('clear-console').hidden = tab !== $('tab-console'); schedule();
-  }
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => view(tab));
-    tab.addEventListener('keydown', event => { if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return; event.preventDefault(); const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (i + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; view(next); next.focus(); });
+  Object.entries(stories).forEach(([id,story])=>{const option=document.createElement('option');option.value=id;option.textContent=story.name;select.append(option);});
+  select.addEventListener('change',()=>{document.dispatchEvent(new CustomEvent('lab:preview',{detail:select.value}));});
+  $('flow-play').addEventListener('click',()=>{
+    if (reduced.matches) {seek(index>=frames.length-1?0:index+1);return;}
+    if (wantsPlay) {wantsPlay=false;status('Animación pausada.');}
+    else {if(timeline.time()>=timeline.duration())timeline.time(0);wantsPlay=true;status('Comunicación ilustrativa en reproducción.');}
+    sync();
   });
-  new IntersectionObserver(entries => { visible = entries[0].isIntersecting; schedule(); }, { threshold: .1 }).observe(root);
-  document.addEventListener('visibilitychange', schedule);
-  reduced.addEventListener('change', draw);
-  window.protocolFlow = {
-    select: choose,
-    start(value) {
-      lastJob = undefined; choose(value); mode = 'running'; playing = !reduced.matches; phase = 0; select.disabled = true;
-      root.dataset.execution = mode; $('flow-mode').textContent = 'Prueba en ejecución'; $('flow-execution').textContent = 'Preparando la ejecución real…'; draw();
+  $('flow-restart').addEventListener('click',()=>seek(0));
+  $('flow-previous').addEventListener('click',()=>seek(index-1));
+  $('flow-next').addEventListener('click',()=>seek(index+1));
+  $('flow-progress').addEventListener('input',event=>{wantsPlay=false;timeline.pause().time(Number(event.target.value));render();status('Posición seleccionada en la ilustración.');});
+  const tabs=[$('tab-animation'),$('tab-console'),$('tab-wireshark')];
+  function view(tab) {
+    tabs.forEach(item=>{const active=item===tab;item.setAttribute('aria-selected',String(active));item.tabIndex=active?0:-1;$(item.getAttribute('aria-controls')).hidden=!active;});
+    if (tab!==$('tab-animation')) wantsPlay=false;
+    $('clear-console').hidden=tab!==$('tab-console');sync();
+  }
+  tabs.forEach((tab,i)=>{
+    tab.addEventListener('click',()=>view(tab));
+    tab.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const next=tabs[event.key==='Home'?0:event.key==='End'?2:(i+(event.key==='ArrowRight'?1:2))%3];view(next);next.focus();});
+  });
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();},{threshold:.1}).observe($('flow-scene'));
+  document.addEventListener('visibilitychange',sync);
+  new ResizeObserver(fitPacketLabels).observe($('flow-scene'));
+  reduced.addEventListener('change',()=>{seek(Math.max(0,index));});
+  window.addEventListener('pagehide',()=>{timeline?.kill();},{once:true});
+  window.protocolFlow={
+    select:choose,
+    start(value){mode='preview';lastJob=undefined;choose(value);mode='running';seek(0);select.disabled=true;root.dataset.execution=mode;$('flow-mode').textContent='Prueba en ejecución';$('flow-execution').textContent='Preparando la ejecución real…';},
+    update(job){
+      lastJob=job;root.dataset.execution=job.state;
+      $('flow-execution').textContent=job.state==='verified'?`Ejecución real: ${job.protocol} verificado. Tramas ${job.result.validation.frames.join(', ')}.`:job.stage;
+      if(job.state!=='running'){mode=job.state;select.disabled=false;$('flow-mode').textContent=job.state==='verified'?'Prueba verificada':'Prueba con incidencias';if(job.state!=='verified'){wantsPlay=false;sync();}}
     },
-    update(job) {
-      lastJob = job; const stages = job.events.filter(event => event.kind === 'stage').map(event => event.text).join('\n');
-      phase = /Analizando|Deteniendo/.test(stages) ? 3 : /Ejecutando la acción/.test(stages) ? 2 : /Iniciando la captura/.test(stages) ? 1 : 0;
-      const done = job.state !== 'running';
-      if (done) {
-        phase = 4; select.disabled = false; mode = job.state === 'verified' ? 'verified' : 'failed';
-        $('flow-mode').textContent = mode === 'verified' ? 'Prueba verificada' : 'Prueba con incidencias';
-        if (mode === 'failed') { playing = false; $('flow-playback-status').textContent = 'Explicación detenida'; }
-      }
-      root.dataset.execution = mode;
-      $('flow-execution').textContent = job.state === 'verified' ? `Ejecución real: ${job.protocol} verificado. Tramas ${job.result.validation.frames.join(', ')}.` : job.stage;
-      // No reiniciar la animación del mensaje con cada respuesta del sondeo.
-      [...$('flow-steps').children].forEach((button, i) => { button.disabled = mode === 'running' && profiles[id].steps[i].phase > phase; });
-      const next = profiles[id].steps[index + 1]; $('flow-next').disabled = !next || (mode === 'running' && next.phase > phase); schedule();
-    },
-    fail(message) { mode = 'failed'; root.dataset.execution = mode; playing = false; select.disabled = false; $('flow-mode').textContent = 'Prueba con incidencias'; $('flow-execution').textContent = message; schedule(); },
+    fail(message){mode='failed';root.dataset.execution=mode;select.disabled=false;wantsPlay=false;sync();$('flow-mode').textContent='Prueba con incidencias';$('flow-execution').textContent=message;},
+    snapshot(){return {id,index,time:timeline.time(),duration:timeline.duration(),paused:timeline.paused(),states:participants.map(actor=>actor.state.textContent),frames:frames.map(({start,stop,arrival,end,step})=>({start,stop,arrival,end,from:step.from,to:step.to,label:step.label,states:step.states})),activeTimelines:gsap.globalTimeline.getChildren(false).filter(item=>item instanceof gsap.core.Timeline).length};},
   };
-  choose('http'); view(new URLSearchParams(location.search).get('vista') === 'wireshark' ? $('tab-wireshark') : $('tab-animation'));
+  build('http');view(new URLSearchParams(location.search).get('vista')==='wireshark'?$('tab-wireshark'):$('tab-animation'));
 })();

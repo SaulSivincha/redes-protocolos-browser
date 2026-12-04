@@ -16,7 +16,7 @@ for (const protocol of protocols) {
   assert(record.validationFrames.every((frame: string) => record.frames.includes(frame)));
   assert(record.browserEvidence); assert(record.runId); assert(record.captureSha256);
 }
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await chromium.launch(process.env.LAB_REVIEW_BROWSER ? { executablePath: process.env.LAB_REVIEW_BROWSER } : { channel: 'chrome' });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
 const errors: string[] = []; let runs = 0;
 page.on('pageerror', error => errors.push(error.message));
@@ -31,6 +31,7 @@ try {
     await page.locator('#wireshark-protocol').selectOption(protocol.id);
     await page.waitForFunction(id => { const image = document.getElementById('prepared-image') as HTMLImageElement; return image.complete && image.naturalWidth === 1920 && image.src.endsWith('/' + id + '.png'); }, protocol.id);
     assert((await page.locator('#prepared-caption').innerText()).startsWith(protocol.name + ' ·'));
+    assert.equal(await page.locator('#protocol-flow').getAttribute('data-protocol'), protocol.id, 'La selección preparada debe sincronizar la exploración.');
     assert((await page.locator('.prepared-notice').innerText()).includes('No corresponde'));
     if (['sctp', 'srtp', 'srtcp'].includes(protocol.id)) assert(await page.locator('#prepared-limitation').isVisible());
     console.log('OK Wireshark preparado: ' + protocol.name);
@@ -61,7 +62,7 @@ try {
   await page.locator('#tab-animation').focus(); await page.keyboard.press('End');
   assert.equal(await page.locator('#tab-wireshark').getAttribute('aria-selected'), 'true');
   await page.keyboard.press('ArrowRight'); assert.equal(await page.locator('#tab-animation').getAttribute('aria-selected'), 'true');
-  await page.locator('#flow-protocol').selectOption('dns');
+  await page.locator('#flow-protocol').selectOption('dns', { force: true });
   await page.locator('#tab-wireshark').click(); assert.equal(await page.locator('#wireshark-protocol').inputValue(), 'dns');
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 1100 });

@@ -1,5 +1,5 @@
 (() => {
-  if (!document.querySelector('#protocol-controls')) return;
+  if (!document.querySelector('#protocol-navigation')) return;
   const output = document.querySelector('#console-output');
   const state = document.querySelector('#console-state');
   const progress = document.querySelector('#run-progress');
@@ -10,18 +10,19 @@
   let token, catalog = [], selected = 'http', busy = false, currentJob;
 
   function log(label, value, kind = 'info') {
+    const follow = output.scrollHeight - output.scrollTop - output.clientHeight < 48;
     output.querySelector('.console-empty')?.remove();
     const entry = document.createElement('div'); entry.className = 'console-entry';
     const command = document.createElement('div'); command.className = 'console-command'; command.textContent = label;
     const text = document.createElement('pre'); text.className = 'console-result ' + kind;
     text.textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
-    entry.append(command, text); output.append(entry); output.scrollTop = output.scrollHeight;
+    entry.append(command, text); output.append(entry); if (follow) output.scrollTop = output.scrollHeight;
   }
   function lock(value) {
     busy = value;
-    buttons.forEach(button => button.disabled = value || !token);
+    buttons.forEach(button => button.disabled = value);
     primary.disabled = value || !token;
-    document.querySelector('#command-form button').disabled = value || !token;
+    input.disabled = value || !token;
     document.querySelector('#show-browser').disabled = value;
     primary.setAttribute('aria-busy', String(value));
   }
@@ -34,53 +35,23 @@
     return value;
   }
   function select(id) {
+    if (!Object.hasOwn(window.labStories, id)) return;
     selected = id;
     document.dispatchEvent(new CustomEvent('lab:protocol-selected', { detail: id }));
     window.protocolFlow?.select(id);
-    const protocol = catalog.find(item => item.id === id);
+    const protocol = catalog.find(item => item.id === id) || window.labStories[id];
     buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.test === id)));
-    primary.querySelector('span').textContent = 'Demostrar ' + (protocol?.name || id);
+    primary.querySelector('span').textContent = 'Ejecutar ' + (protocol?.name || id);
     input.value = "await lab.probar('" + (protocol?.name || id) + "')";
+    if (!busy) {
+      state.textContent = 'Seleccionado: ' + protocol.name; state.dataset.state = 'idle';
+      progress.textContent = '';
+      document.querySelector('#run-error-details').hidden = true;
+    }
   }
   function showEvidence(job) {
-    const result = job.result;
-    if (!result) return;
     currentJob = job;
-    const panel = document.querySelector('#evidence-panel'); panel.hidden = false;
-    panel.dataset.state = job.state;
-    document.querySelector('#evidence-title').textContent = 'Evidencia de ' + result.protocol;
-    document.querySelector('#evidence-verdict').textContent = result.verified ? 'Verificado' : job.state === 'failed' ? 'Prueba fallida' : 'Evidencia insuficiente';
-    document.querySelector('#evidence-criteria').textContent = result.validation.criteria;
-    document.querySelector('#evidence-checks').textContent = 'Navegador: ' + (result.validation.browser ? 'coincide' : 'sin confirmar') + ' | Paquetes: ' + (result.validation.packets ? 'coinciden' : 'sin confirmar') + ' | Integridad: ' + (result.integrity ? 'correcta' : 'sin confirmar');
-    document.querySelector('#evidence-browser').textContent = result.browser ? result.browser.name + ' ' + result.browser.version : 'No se pudo abrir Chrome.';
-    document.querySelector('#browser-evidence').textContent = JSON.stringify(result.browserEvidence, null, 2);
-    document.querySelector('#browser-screenshot').href = job.artifacts.screenshot;
-    const rows = document.querySelector('#packet-rows'); rows.replaceChildren();
-    for (const packet of result.packets) {
-      const row = document.createElement('tr');
-      const number = document.createElement('td');
-      const button = document.createElement('button'); button.type = 'button'; button.className = 'frame-button'; button.textContent = packet['frame.number'];
-      button.setAttribute('aria-label', 'Ver campos de la trama ' + packet['frame.number']);
-      button.addEventListener('click', () => {
-        document.querySelector('#packet-detail').textContent = JSON.stringify(packet, null, 2);
-        document.querySelector('#packet-detail').closest('details').open = true;
-      });
-      number.append(button); row.append(number);
-      const source = packet['ip.src'] || packet['ipv6.src'] || '';
-      const destination = packet['ip.dst'] || packet['ipv6.dst'] || '';
-      for (const text of [packet['frame.protocols'], source, destination]) { const cell = document.createElement('td'); cell.textContent = text; row.append(cell); }
-      rows.append(row);
-    }
-    document.querySelector('#packet-empty').hidden = result.packets.length !== 0;
-    document.querySelector('#packet-detail').textContent = result.packets.length ? JSON.stringify(result.packets[0], null, 2) : 'No hay tramas suficientes para confirmar el criterio.';
-    const note = document.querySelector('#evidence-limitation'); note.hidden = !result.validation.limitation; note.textContent = result.validation.limitation || '';
-    const errors = document.querySelector('#evidence-errors'); errors.hidden = result.errors.length === 0; errors.textContent = result.errors.join('\n');
-    document.querySelector('#download-capture').href = job.artifacts.capture;
-    document.querySelector('#download-fields').href = job.artifacts.fields;
-    document.querySelector('#download-report').href = job.artifacts.report;
-    document.querySelector('#open-wireshark').disabled = result.packets.length === 0;
-    document.querySelector('#wireshark-feedback').textContent = '';
-    document.querySelector('#result').textContent = JSON.stringify(job.result, null, 2);
+    window.labEvidence.show(job);
   }
   async function watch(id, protocol) {
     let seen = 0;
@@ -88,7 +59,7 @@
       const job = await request('/api/runs/' + id);
       for (const event of job.events.slice(seen)) {
         const label = event.kind === 'command' ? 'Terminal' : event.kind === 'browser' ? 'Chrome' : event.kind === 'check' ? 'Comprobación' : event.kind === 'stage' ? 'Progreso' : event.kind === 'stderr' ? 'Salida stderr' : 'Salida';
-        log(label, event.text, event.kind === 'check' && job.state === 'verified' ? 'success' : 'info');
+        log(label, event.text, event.kind === 'stderr' ? 'error' : event.kind === 'check' && job.state === 'verified' ? 'success' : 'info');
       }
       seen = job.events.length;
       progress.textContent = job.stage;
@@ -96,9 +67,12 @@
       if (job.state !== 'running') {
         showEvidence(job);
         session.push(job);
+        document.querySelector('#session-summary').textContent = session.length + (session.length === 1 ? ' ejecución guardada en esta sesión.' : ' ejecuciones guardadas en esta sesión.');
         const status = document.querySelector('#state-' + protocol.id);
-        status.textContent = job.state === 'verified' ? 'Verificado' : job.state === 'failed' ? 'Falló' : 'Sin confirmar';
+        status.textContent = job.state === 'verified' ? 'Verificado' : job.state === 'failed' ? 'Incidencia' : 'Sin confirmar';
         status.dataset.state = job.state === 'verified' ? 'success' : 'error';
+        status.dataset.verdict = job.state;
+        buttons.find(button => button.dataset.test === protocol.id).title = protocol.name + ' · última ejecución: ' + status.textContent;
         state.textContent = protocol.name + ': ' + status.textContent;
         state.dataset.state = job.state === 'verified' ? 'success' : 'error';
         if (!job.result) log('Error de ejecución', job.events.at(-1)?.text || job.stage, 'error');
@@ -113,7 +87,8 @@
     if (!protocol) throw new Error('Elige uno de los 15 protocolos de la lista.');
     select(id); lock(true);
     window.protocolFlow?.start(id);
-    document.querySelector('#evidence-panel').hidden = true;
+    window.labEvidence.begin();
+    document.querySelector('#run-error-details').hidden = true;
     currentJob = undefined;
     const status = document.querySelector('#state-' + id); status.textContent = 'Ejecutando…'; status.dataset.state = 'running';
     state.textContent = 'Ejecutando ' + protocol.name; state.dataset.state = 'running';
@@ -122,16 +97,21 @@
       const job = await request('/api/runs', { method: 'POST', body: JSON.stringify({ protocol: id, visible: document.querySelector('#show-browser').checked }) });
       return await watch(job.id, protocol);
     } catch (error) {
-      window.protocolFlow?.fail(error.message);
-      log('Error', error.message, 'error'); state.textContent = 'Error de ejecución'; state.dataset.state = 'error';
-      progress.textContent = error.message; status.textContent = 'Falló'; status.dataset.state = 'error';
+      window.protocolFlow?.fail(window.labEvidence.summarizeError(error.message).message);
+      window.labEvidence.failedToStart();
+      log('Error', error.message, 'error'); state.textContent = 'Error de ejecución · ' + protocol.name; state.dataset.state = 'error';
+      progress.textContent = window.labEvidence.summarizeError(error.message).message;
+      document.querySelector('#run-error-details').hidden = false;
+      document.querySelector('#run-error-details').open = false;
+      document.querySelector('#run-error-raw').textContent = error.message;
+      status.textContent = 'Incidencia'; status.dataset.state = 'error';
     } finally { lock(false); }
   }
   window.lab.probar = name => {
     const protocol = catalog.find(item => item.id === String(name).toLowerCase() || item.name.toLowerCase() === String(name).toLowerCase());
     return run(protocol?.id || '');
   };
-  buttons.forEach(button => button.addEventListener('click', () => run(button.dataset.test)));
+  // El catálogo selecciona mediante lab:preview; sólo esta acción visible inicia la prueba.
   primary.addEventListener('click', () => run(selected));
   document.addEventListener('lab:preview', event => { if (!busy) select(event.detail); });
   document.querySelector('#command-form').addEventListener('submit', event => {
@@ -150,10 +130,10 @@
   document.querySelector('#open-wireshark').addEventListener('click', async event => {
     if (!currentJob) return;
     event.currentTarget.disabled = true;
-    const feedback = document.querySelector('#wireshark-feedback');
-    try { const value = await request('/api/runs/' + currentJob.id + '/wireshark', { method: 'POST', body: '{}' }); feedback.textContent = value.message; log('Wireshark', value.message); }
-    catch (error) { feedback.textContent = error.message; log('Wireshark', error.message, 'error'); }
-    finally { document.querySelector('#open-wireshark').disabled = false; }
+    const openedJob = currentJob;
+    try { const value = await request('/api/runs/' + currentJob.id + '/wireshark', { method: 'POST', body: '{}' }); if (currentJob === openedJob) window.labEvidence.actionFeedback(value.message); log('Wireshark', value.message); }
+    catch (error) { if (currentJob === openedJob) window.labEvidence.actionFeedback(error.message, true); log('Wireshark', error.message, 'error'); }
+    finally { if (currentJob === openedJob) window.labEvidence.syncOpenButton(); }
   });
   async function initialize() {
     lock(true);
@@ -161,7 +141,7 @@
     document.querySelector('#browser-name').textContent = browser ? 'Panel en Chrome ' + browser[1] : 'Panel del laboratorio';
     try {
       const value = await request('/api/session'); token = value.token; catalog = value.protocols;
-      select(selected); state.textContent = 'Ejecutor conectado'; progress.textContent = 'Elige un protocolo. Su evidencia se generará en una ejecución nueva.';
+      select(selected); state.textContent = 'Ejecutor conectado'; progress.textContent = '';
       log('Ejecutor local', '15 protocolos disponibles. Capturas y comandos se ejecutan al iniciar cada prueba.');
       if (value.active) {
         const job = await request('/api/runs/' + value.active);
