@@ -18,6 +18,11 @@
     ['Después del establecimiento', 'La conexión ya puede transportar HTTP.', 'Con TCP establecido, el navegador ya puede enviar su solicitud HTTP al servidor.', 'Envía una solicitud GET', 'Recibe datos de aplicación', 'El GET posterior es contexto de la prueba. No es un cuarto mensaje del handshake.'],
   ];
   const packet = $('tcp-packet');
+  // Tipografía visual: compensar la escala del viewBox, sin alterar la timeline TCP.
+  new ResizeObserver(() => {
+    const diagram = $('tcp-diagram'), width = diagram.getBoundingClientRect().width;
+    if (width) $('tcp-packet-name').style.fontSize = parseFloat(getComputedStyle(diagram).fontSize) * 900 / width + 'px';
+  }).observe($('tcp-diagram'));
   const rows = [1,2,3,4].map(i => $('tcp-row-' + i));
   gsap.set(rows, { autoAlpha: 0, y: 5 });
   gsap.set(packet, { autoAlpha: 0 });

@@ -80,7 +80,11 @@
     if (!reduced.matches || !dialog.open) return;
     if (closing) finishClose(); else resetMotion();
   });
-  $('wireshark-protocol').addEventListener('change', event => show(event.target.value));
+  $('wireshark-protocol').addEventListener('change', event => {
+    show(event.target.value);
+    // Sincronizar la exploración cuando no hay una prueba real fijando el contexto.
+    if ($('run-all').getAttribute('aria-busy') !== 'true') document.dispatchEvent(new CustomEvent('lab:preview', { detail: event.target.value }));
+  });
   document.addEventListener('lab:protocol-selected', event => show(event.detail));
   $('prepared-image').addEventListener('error', () => { $('prepared-loading').hidden = false; $('prepared-loading').textContent = 'No se pudo cargar esta imagen. Recarga la página o elige otro protocolo.'; $('prepared-figure').hidden = true; $('prepared-actions').hidden = true; });
   (async () => {

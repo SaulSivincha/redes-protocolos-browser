@@ -1,0 +1,110 @@
+/* Guiones conceptuales de los escenarios existentes; no contienen evidencias de ejecución. */
+(() => {
+  const actor = (name, role, type = 'browser') => ({ name, role, type });
+  const web = [actor('Navegador', 'Chrome temporal'), actor('Servidor local', 'HTTP · loopback', 'server')];
+  const peers = [actor('Extremo A', 'WebRTC · mismo Chrome'), actor('Extremo B', 'WebRTC · mismo Chrome')];
+  const message = (from, to, label, title, detail, states, options = {}) => ({ from, to, label, title, detail, states, tone: 'transmission', ...options });
+  const story = (name, actors, initial, title, detail, transport, scope, steps) => ({ name, actors, initial, transport, scope, steps: [{ from: null, to: null, label: 'Inicio', title, detail, states: initial, tone: 'pending', duration: 1 }, ...steps] });
+  window.labStories = {
+    http: story('HTTP', web, ['Preparado', 'Escuchando'], 'Una solicitud y su respuesta.', 'El navegador solicita un recurso. Un identificador único permite reconocer la respuesta de esta prueba.', 'HTTP / TCP / IPv4', 'El nonce debe coincidir; recibir cualquier respuesta 200 no es suficiente.', [
+      message(0, 1, 'GET + nonce', 'El navegador pide el recurso.', 'GET /api/echo lleva un nonce, un identificador único. El servidor recibe esta solicitud concreta.', ['Esperando respuesta', 'Solicitud recibida']),
+      message(1, 0, '200 OK + nonce', 'El servidor devuelve el mismo identificador.', 'La respuesta HTTP 200 incluye el nonce enviado. JavaScript compara ambos valores para comprobar el intercambio.', ['Respuesta recibida', 'Respuesta enviada'], {tone:'success'}),
+      message(0, 0, 'Comparar nonce', 'La aplicación comprueba la respuesta.', 'La comparación ocurre dentro de Chrome. La verificación real exige además correlacionar solicitud y respuesta en la captura.', ['Nonce comparado', 'Respuesta enviada'], {tone:'success', kind:'local', duration:3}),
+    ]),
+    dns: story('DNS', [actor('Chrome', 'Resolvedor del perfil'), actor('DNS local', 'DNS sobre HTTPS', 'server'), actor('Servidor HTTP', '127.0.0.1', 'server')], ['Nombre pendiente', 'DoH disponible', 'Escuchando'], 'Primero el nombre; después, la dirección.', 'El perfil temporal utiliza un resolvedor DoH local. La consulta de redes.test la realiza Chrome, no JavaScript.', 'DNS dentro de HTTPS → HTTP', 'Sólo las claves del perfil temporal permiten leer DoH. El nombre y la dirección deben coincidir con la navegación.', [
+      message(0, 1, 'Consulta A', 'Chrome pregunta por el nombre.', 'El resolvedor envía una consulta A para el nombre único de redes.test dentro de una conexión HTTPS.', ['Resolviendo nombre', 'Consulta recibida', 'Escuchando'], {tone:'pending', send:{0:'Resolviendo nombre'}}),
+      message(1, 0, 'A: 127.0.0.1', 'La respuesta aporta una dirección.', 'El resolvedor devuelve 127.0.0.1 para ese nombre. También pueden existir consultas adicionales, como AAAA.', ['Nombre resuelto', 'Respuesta A enviada', 'Escuchando'], {tone:'success'}),
+      message(0, 2, 'GET /probe.html', 'El navegador usa la dirección resuelta.', 'Chrome abre el servicio HTTP en 127.0.0.1. El recorrido cambia del resolvedor al servidor de la página.', ['Navegando a 127.0.0.1', 'Respuesta A enviada', 'Solicitud recibida']),
+      message(2, 0, 'HTTP 200', 'La navegación completa la asociación.', 'La dirección observada por Chrome se contrasta con la respuesta A y con el nombre consultado en DoH.', ['Página recibida', 'Respuesta A enviada', 'Página enviada'], {tone:'success'}),
+    ]),
+    tcp: story('TCP', web, ['CLOSED', 'LISTEN'], 'La conexión todavía no existe.', 'Antes de enviar datos, el navegador y el servidor sincronizan sus números de secuencia.', 'TCP → datos HTTP', 'SYN consume una posición. SEQ 100 y 500 son ejemplos; el GET posterior no es un cuarto mensaje del handshake.', [
+      message(0, 1, 'SYN', 'El navegador solicita una conexión.', 'SYN significa sincronización. El cliente anuncia su número inicial de secuencia y espera la respuesta.', ['SYN-SENT', 'SYN-RECEIVED'], {tone:'pending', send:{0:'SYN-SENT'}, field:'SYN · SEQ = 100 (ejemplo)'}),
+      message(1, 0, 'SYN + ACK', 'El servidor acepta y propone su inicio.', 'El servidor confirma el SYN recibido y anuncia su propia secuencia. Al llegar, el cliente puede confirmar ambos sentidos.', ['ESTABLISHED', 'SYN-RECEIVED'], {tone:'pending', field:'SEQ = 500 · ACK = 101 (ejemplo)'}),
+      message(0, 1, 'ACK', 'El navegador confirma la respuesta.', 'ACK confirma la secuencia del servidor. Cuando llega, ambos extremos tienen la conexión establecida.', ['ESTABLISHED', 'ESTABLISHED'], {tone:'success', activate:true, field:'ACK = 501 (ejemplo)'}),
+      message(0, 1, 'HTTP GET', 'La conexión ya transporta datos.', 'El GET con nonce utiliza la conexión TCP establecida y permite localizar el flujo de esta prueba.', ['ESTABLISHED', 'ESTABLISHED'], {duration:6}),
+    ]),
+    udp: story('UDP', peers, ['Puerto candidato', 'Puerto candidato'], 'Datagramas sin handshake UDP.', 'Los extremos WebRTC comparten candidatos mediante JavaScript. UDP no establece una conexión ni confirma la entrega por sí mismo.', 'WebRTC / UDP', 'Las respuestas pertenecen a los protocolos transportados. UDP no incorpora ACK ni entrega garantizada.', [
+      message(0, 0, 'Candidatos ICE', 'La aplicación intercambia los puertos.', 'SDP y candidatos se comparten dentro de JavaScript. Esta preparación no es un handshake del protocolo UDP.', ['Puerto seleccionado', 'Puerto seleccionado'], {kind:'local', tone:'pending',duration:3}),
+      message(0, 1, 'Datagrama UDP', 'El emisor envía un datagrama.', 'Un mensaje de conectividad o transporte viaja en un datagrama UDP hacia el puerto del otro extremo.', ['Datagrama enviado', 'Datagrama recibido'], {kind:'datagram'}),
+      message(1, 0, 'UDP · control', 'La sesión envía su tráfico de respuesta.', 'El otro extremo envía datagramas de la sesión. No representan una confirmación de entrega propia de UDP.', ['Datagrama recibido', 'Datagrama enviado'], {kind:'datagram'}),
+    ]),
+    ipv4: story('IPv4', [actor('Chrome', 'Solicitud TCP/HTTP'), actor('Pila del sistema', 'Loopback IPv4', 'stack'), actor('Servidor local', '127.0.0.1', 'server')], ['Recurso pendiente', 'Loopback disponible', 'Escuchando'], 'La comunicación permanece en este equipo.', 'La pila del sistema encapsula la solicitud TCP/HTTP en paquetes IPv4 dirigidos a loopback.', 'HTTP / TCP / IPv4', 'No interviene un router ni se demuestra acceso a Internet. Origen y destino son locales.', [
+      message(0, 1, 'TCP / HTTP', 'La solicitud llega a la pila IPv4.', 'Chrome solicita un recurso con nonce. La pila añade la cabecera IPv4 al transporte TCP.', ['Solicitud enviada', 'Paquete encapsulado', 'Escuchando'], {kind:'datagram'}),
+      message(1, 2, 'IPv4 · 127.0.0.1', 'Loopback entrega el paquete.', 'El paquete con cabecera IPv4 se entrega al servicio HTTP local, sin salir a una red externa.', ['Esperando respuesta', 'Entrega local', 'Solicitud recibida'], {kind:'datagram'}),
+      message(2, 0, 'IPv4 · respuesta', 'La respuesta vuelve a Chrome.', 'La aplicación recibe el nonce y la dirección 127.0.0.1; TShark debe reconocer IPv4 en esa solicitud.', ['Respuesta recibida', 'Entrega local', 'Respuesta enviada'], {kind:'datagram',tone:'success'}),
+    ]),
+    ipv6: story('IPv6', [actor('Navegador', 'Chrome temporal'), actor('Servidor IPv6', 'Loopback ::1', 'server')], ['Recurso pendiente', 'Escuchando en ::1'], 'Una dirección IPv6 local.', 'Chrome navega directamente a ::1. La solicitud HTTP viaja sobre TCP dentro de paquetes IPv6.', 'HTTP / TCP / IPv6', 'Esta prueba demuestra IPv6 en loopback. No demuestra conectividad IPv6 a Internet.', [
+      message(0, 1, 'IPv6 · ::1', 'El navegador envía por IPv6.', 'La URL http://[::1]:puerto/probe.html contiene el identificador de la ejecución. ::1 es la dirección local de loopback.', ['Esperando página', 'Solicitud IPv6 recibida'], {kind:'datagram'}),
+      message(1, 0, 'IPv6 · HTTP 200', 'La página regresa por loopback.', 'Chrome registra ::1 como dirección remota. Esa observación se contrasta con la cabecera IPv6 de la solicitud.', ['Página recibida', 'Respuesta IPv6 enviada'], {tone:'success',kind:'datagram'}),
+    ]),
+    tls: story('TLS', [actor('Navegador', 'Cliente HTTPS'), actor('Servidor HTTPS', 'Certificado local', 'server')], ['Canal pendiente', 'Escuchando'], 'Negociar antes de proteger los datos.', 'TLS acuerda los parámetros del canal seguro. El certificado del laboratorio se acepta sólo en el Chrome temporal.', 'HTTP / TLS / TCP', 'La negociación se resume; no se enumeran todos sus mensajes ni se modifica la confianza del navegador personal.', [
+      message(0, 1, 'ClientHello', 'El navegador propone los parámetros.', 'ClientHello anuncia las opciones de seguridad del cliente e inicia la negociación TLS del servicio HTTPS.', ['Negociando TLS', 'ClientHello recibido'], {tone:'pending',send:{0:'Negociando TLS'}}),
+      message(1, 0, 'ServerHello', 'El servidor participa en la negociación.', 'ServerHello y los demás mensajes completan el acuerdo criptográfico. Este paso representa el intercambio resumido.', ['Canal TLS preparado', 'Canal TLS preparado'], {tone:'pending',activate:true}),
+      message(0, 1, 'HTTP cifrado', 'La solicitud viaja protegida.', 'Tras completar TLS, HTTP utiliza el canal cifrado. Los detalles de seguridad de Chrome se contrastan con la captura.', ['Datos protegidos enviados', 'Datos protegidos recibidos'], {kind:'protected'}),
+    ]),
+    websocket: story('WebSocket', [actor('Navegador', 'Cliente WebSocket'), actor('Servidor eco', 'Canal bidireccional', 'server')], ['CONNECTING', 'Esperando Upgrade'], 'Del intercambio HTTP a un canal abierto.', 'Tras el Upgrade, los mensajes pueden viajar en ambos sentidos por el mismo canal WebSocket.', 'Upgrade HTTP → WebSocket / TCP', 'El navegador debe recibir exactamente el texto enviado; no se abre una nueva solicitud HTTP para cada mensaje.', [
+      message(0, 1, 'HTTP Upgrade', 'El navegador solicita cambiar de protocolo.', 'La solicitud HTTP incluye el cambio a WebSocket. El canal todavía espera la aceptación del servidor.', ['CONNECTING', 'Upgrade recibido'], {tone:'pending'}),
+      message(1, 0, '101 Switching', 'El servidor acepta el canal.', '101 Switching Protocols confirma el cambio. A partir de aquí se intercambian tramas WebSocket.', ['OPEN', 'OPEN'], {tone:'success',activate:true}),
+      message(0, 1, 'ws-identificador', 'El navegador envía una trama de texto.', 'El mensaje único viaja por el canal abierto. No se vuelve a negociar HTTP para enviarlo.', ['OPEN · texto enviado', 'OPEN · texto recibido']),
+      message(1, 0, 'Eco del texto', 'El mismo texto regresa al emisor.', 'JavaScript exige que el mensaje recibido coincida exactamente con el enviado.', ['OPEN · eco recibido', 'OPEN · eco enviado'], {tone:'success'}),
+    ]),
+    quic: story('QUIC', [actor('Navegador', 'Chrome · HTTP/3'), actor('Caddy local', 'QUIC sobre UDP', 'server')], ['Sin sesión QUIC', 'UDP disponible'], 'Transporte seguro sobre UDP.', 'QUIC integra TLS 1.3 y transporta los flujos de HTTP/3. Este intercambio no utiliza establecimiento TCP.', 'HTTP/3 / QUIC + TLS 1.3 / UDP', 'La evidencia exige h3 observado por Chrome y QUIC con versión en la captura del puerto de Caddy.', [
+      message(0, 1, 'QUIC Initial', 'Chrome inicia QUIC sobre UDP.', 'Los paquetes Initial inician la negociación de QUIC hacia el servicio temporal de Caddy.', ['Negociando QUIC', 'Initial recibido'], {tone:'pending',kind:'datagram',send:{0:'Negociando QUIC'}}),
+      message(1, 0, 'TLS 1.3 en QUIC', 'QUIC negocia su protección.', 'La negociación TLS 1.3 va integrada en QUIC. El dibujo resume el establecimiento de las claves del transporte.', ['Protección preparada', 'Protección preparada'], {tone:'pending',activate:true}),
+      message(0, 1, 'HTTP/3 · GET', 'Una solicitud utiliza el flujo HTTP/3.', 'El navegador solicita el recurso con el identificador único mediante HTTP/3 sobre QUIC.', ['Solicitud h3 enviada', 'Solicitud h3 recibida'], {kind:'protected'}),
+      message(1, 0, 'HTTP/3 · respuesta', 'Caddy responde por el mismo transporte.', 'El cuerpo debe contener el identificador de ejecución y CDP debe registrar h3 como protocolo negociado.', ['Respuesta h3 recibida', 'Respuesta h3 enviada'], {kind:'protected',tone:'success'}),
+    ]),
+    stun: story('STUN', peers, ['Candidatos ICE', 'Candidatos ICE'], 'Comprobar si dos candidatos se alcanzan.', 'Los propios extremos WebRTC intercambian STUN durante ICE. Este escenario no usa un servidor STUN público.', 'STUN / UDP · comprobación ICE', 'Se muestran comprobaciones representativas; ICE puede realizarlas en ambos sentidos.', [
+      message(0, 1, 'Binding Request', 'Un extremo comprueba la conectividad.', 'La solicitud STUN se dirige al candidato del otro extremo para comprobar que puede alcanzarlo.', ['Comprobando candidato', 'Binding recibido'], {tone:'pending',send:{0:'Comprobando candidato'}}),
+      message(1, 0, 'Binding Success', 'El otro extremo responde al Binding.', 'La respuesta STUN confirma la comprobación de conectividad. No es una respuesta de un servidor público.', ['Comprobación respondida', 'Respuesta enviada'], {tone:'success',activate:true}),
+    ]),
+    turn: story('TURN', [actor('Extremo A', 'WebRTC · relay'), actor('coturn local', 'Servidor TURN', 'server'), actor('Extremo B', 'WebRTC · relay')], ['Sin relay', 'Servicio TURN', 'Sin relay'], 'Un intermediario retransmite la sesión.', 'Los dos extremos reservan relays. iceTransportPolicy obliga a utilizar retransmisión en esta prueba.', 'Allocate → relay A / coturn / relay B', 'Allocate usa formato STUN; sólo esa etiqueta no demuestra TURN. El par elegido debe ser relay en ambos lados.', [
+      message(0, 1, 'Allocate · A', 'A solicita su relay y se autentica.', 'Allocate y la autenticación utilizan credenciales temporales. El servidor reserva recursos para el primer extremo.', ['Solicitando relay', 'Reserva para A', 'Sin relay'], {tone:'pending'}),
+      message(1, 0, 'Relay para A', 'coturn devuelve una dirección relay.', 'Allocate Success entrega a A una dirección de retransmisión; todavía falta la reserva del otro extremo.', ['Relay disponible', 'Relay A asignado', 'Sin relay'], {tone:'success'}),
+      message(2, 1, 'Allocate · B', 'B solicita también una reserva.', 'El segundo extremo necesita su propio relay. La política del escenario exige relay en ambos lados.', ['Relay disponible', 'Reserva para B', 'Solicitando relay'], {tone:'pending'}),
+      message(1, 2, 'Relay para B', 'Los dos extremos disponen de relay.', 'coturn responde a B. SDP y candidatos permiten configurar el transporte retransmitido.', ['Relay disponible', 'Relays asignados', 'Relay disponible'], {tone:'success',activate:true}),
+      message(0, 1, 'Tráfico → relay', 'A envía hacia el intermediario.', 'El tráfico protegido de la sesión se dirige al relay remoto. El trayecto pasa por coturn.' , ['Tráfico enviado', 'Tráfico recibido', 'Esperando tráfico']),
+      message(1, 2, 'Retransmisión', 'coturn entrega el tráfico a B.', 'El relay retransmite al receptor. El resultado real contrasta mensaje entregado y candidatos relay seleccionados.', ['Tráfico enviado', 'Tráfico retransmitido', 'Tráfico recibido']),
+    ]),
+    dtls: story('DTLS', peers, ['ICE por preparar', 'ICE por preparar'], 'Seguridad para el transporte de datagramas.', 'Primero se intercambian SDP y candidatos ICE; después se negocia DTLS sobre UDP.', 'DTLS / UDP · WebRTC', 'Los nombres A y B no fijan qué extremo es cliente DTLS. Los sentidos son ilustrativos y los roles se consultan en la negociación real.', [
+      message(0, 0, 'Preparar ICE', 'La aplicación prepara la conectividad.', 'Los extremos intercambian SDP y seleccionan conectividad. La negociación DTLS todavía no se representa completada.', ['ICE preparado', 'ICE preparado'], {kind:'local',tone:'pending',duration:3}),
+      message(0, 1, 'DTLS · negociación', 'Los extremos negocian protección.', 'Mensajes DTLS viajan sobre UDP. El dibujo no fija el rol cliente por el nombre del extremo.', ['Negociación DTLS', 'Negociación DTLS'], {tone:'pending'}),
+      message(1, 0, 'DTLS · respuesta', 'El transporte alcanza connected.', 'Tras completar la negociación, la API de Chrome informa el estado conectado y el cifrado utilizado.', ['connected', 'connected'], {tone:'success',activate:true}),
+    ]),
+    sctp: story('SCTP', peers, ['Canal por crear', 'Canal por crear'], 'Un canal de datos sobre DTLS.', 'RTCDataChannel utiliza SCTP encapsulado en el transporte DTLS de WebRTC.', 'RTCDataChannel / SCTP / DTLS / UDP', 'SCTP se verifica mediante API, SDP y entrega exacta. No se afirma haber descifrado SCTP en Wireshark.', [
+      message(0, 0, 'SDP · sctp-port', 'La señalización anuncia el canal.', 'El SDP contiene a=sctp-port. Primero deben prepararse ICE y el transporte DTLS inferior.', ['DTLS preparado', 'DTLS preparado'], {kind:'local',tone:'pending',duration:3}),
+      message(0, 1, 'SCTP sobre DTLS', 'Se establece la asociación SCTP.', 'Los extremos abren RTCDataChannel dentro de DTLS. La asociación SCTP no es visible como texto en la captura cifrada.', ['connected', 'Canal abierto'], {kind:'protected',tone:'pending',activate:true}),
+      message(0, 1, 'redes-identificador', 'El canal entrega el mensaje único.', 'B registra el mismo texto que envió A. La API y el SDP complementan el tráfico DTLS capturado.', ['connected · enviado', 'Mensaje recibido'], {kind:'protected',tone:'success'}),
+    ]),
+    srtp: story('SRTP', [actor('Emisor A', 'Vídeo de canvas'), actor('Receptor B', 'Vídeo WebRTC')], ['Vídeo por generar', 'Esperando medios'], 'Vídeo protegido, sin cámara ni micrófono.', 'Un canvas genera vídeo sintético. DTLS-SRTP prepara las claves; SRTP protege los medios.', 'Vídeo / SRTP / UDP', 'Los medios no son carga de DTLS. El contenido sigue cifrado; se contrastan perfil, recepción y SSRC.', [
+      message(0, 0, 'Vídeo sintético', 'El canvas produce el vídeo.', 'captureStream() crea una fuente de vídeo local. No se accede a la cámara ni al micrófono.', ['Vídeo disponible', 'Esperando medios'], {kind:'local',duration:3}),
+      message(0, 1, 'DTLS-SRTP · claves', 'La sesión prepara las claves para medios.', 'ICE y DTLS preparan la sesión. DTLS-SRTP deriva el material con el que SRTP protegerá el vídeo.', ['Claves preparadas', 'Claves preparadas'], {tone:'pending',activate:true}),
+      message(0, 1, 'Vídeo · SRTP', 'Los paquetes multimedia viajan protegidos.', 'SRTP transporta el vídeo sobre UDP. No viaja como carga de aplicación dentro de DTLS.', ['Medios enviados', 'Medios recibidos'], {kind:'media',duration:6}),
+      message(1, 1, 'Recepción · SSRC', 'El receptor registra el flujo.', 'getStats() registra paquetes recibidos y SSRC. La captura permite contrastar ese identificador sin revelar el vídeo.', ['Medios enviados', 'SSRC registrado'], {kind:'local',tone:'success',duration:3}),
+    ]),
+    srtcp: story('SRTCP', [actor('Emisor A', 'Vídeo protegido'), actor('Receptor B', 'Informes de recepción')], ['Sesión por preparar', 'Sesión por preparar'], 'El control regresa al emisor.', 'SRTCP protege los informes de control de la sesión multimedia, diferenciados de los paquetes de vídeo SRTP.', 'Control SRTCP y medios SRTP / UDP', 'Se comprueban estructura, índice SRTCP y bit E con el perfil negociado; el informe no se descifra.', [
+      message(0, 1, 'Vídeo · SRTP', 'La sesión envía medios protegidos.', 'ICE y DTLS-SRTP preparan las claves. El vídeo empieza a viajar como SRTP, no como SRTCP.', ['Vídeo enviado', 'Vídeo recibido'], {kind:'media',activate:true}),
+      message(1, 0, 'Informe · SRTCP', 'El receptor devuelve control protegido.', 'B envía información de recepción mediante SRTCP. La dirección se invierte respecto al vídeo.', ['Informe remoto recibido', 'Informe enviado'], {kind:'report',tone:'success'}),
+      message(0, 1, 'Control · SRTCP', 'Los extremos intercambian control.', 'RTCP protegido comparte el transporte UDP con los medios, pero cumple una función diferente.', ['Control enviado', 'Control recibido'], {kind:'report'}),
+      message(0, 0, 'Estadísticas remotas', 'Chrome registra los informes remotos.', 'remote-inbound-rtp aporta mediciones de ida y vuelta. La estructura protegida se contrasta sin descifrar el informe.', ['Informe registrado', 'Control recibido'], {kind:'local',tone:'success',duration:3}),
+    ]),
+  };
+  const criteria = {
+    http: 'TShark relaciona el GET único con su respuesta 200 mediante http.request_in.',
+    dns: 'Con las claves del perfil temporal, TShark lee la consulta DoH y la respuesta A del nombre navegado.',
+    tcp: 'TShark busca SYN y SYN/ACK en el flujo TCP de la solicitud HTTP identificada por nonce.',
+    udp: 'Los puertos UDP y el intervalo de la captura se contrastan con los candidatos WebRTC.',
+    ipv4: 'La solicitud única debe tener cabecera IPv4 y coincidir con la dirección usada en Chrome.',
+    ipv6: 'La URL de esta ejecución debe aparecer en paquetes IPv6 y Chrome debe registrar ::1.',
+    tls: 'La versión TLS observada por Chrome se contrasta con un ClientHello en el puerto HTTPS.',
+    websocket: 'El eco exacto en Chrome se contrasta con tramas WebSocket del servidor local.',
+    quic: 'Chrome debe registrar h3 y TShark reconocer QUIC con versión en el puerto de Caddy.',
+    stun: 'TShark busca Binding Request y Success Response en los puertos de la sesión conectada.',
+    turn: 'Se contrastan Allocate Request y Success con relay seleccionado en ambos extremos.',
+    dtls: 'Se exige estado DTLS connected y mensajes de negociación en la captura de la sesión.',
+    sctp: 'Se exige SCTP conectado, entrega exacta y a=sctp-port en SDP, correlacionados con DTLS capturado.',
+    srtp: 'Se contrastan el perfil SRTP negociado, los paquetes recibidos y el SSRC visible en la captura.',
+    srtcp: 'Se contrastan informes remotos, el perfil negociado y la estructura SRTCP con índice y bit E activo.',
+  };
+  for (const [id, value] of Object.entries(window.labStories)) value.criteria = criteria[id];
+})();

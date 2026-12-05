@@ -7,7 +7,7 @@ const portIndex = process.argv.indexOf('--port');
 const base = `http://127.0.0.1:${portIndex >= 0 ? process.argv[portIndex + 1] : '4173'}`;
 const out = all ? '.local/individual-review' : '.local/ui-review';
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await chromium.launch(process.env.LAB_REVIEW_BROWSER ? { executablePath: process.env.LAB_REVIEW_BROWSER } : { channel: 'chrome' });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
 const page = await context.newPage();
 const errors: string[] = [];
@@ -29,6 +29,7 @@ try {
   for (const protocol of chosen) {
     const created = page.waitForResponse(response => response.url() === base + '/api/runs' && response.request().method() === 'POST' && response.status() === 202);
     await page.locator(`[data-test="${protocol.id}"]`).click();
+    await page.locator('#run-all').click();
     const { id } = await (await created).json();
     if (protocol.id === 'srtp') {
       const busy = await page.request.post(base + '/api/runs', { headers, data: { protocol: 'http', visible: false } });
@@ -64,6 +65,12 @@ try {
   }
   await page.mouse.move(1400, 100);
   await page.evaluate(() => window.scrollTo(0, 0));
+  // El mapa auxiliar está debajo de la mesa: observarlo antes de comprobar su reproducción.
+  await page.locator('.auxiliary-map').evaluate(node => (node as HTMLDetailsElement).open = true);
+  await page.locator('#network-canvas').scrollIntoViewIfNeeded();
+  await page.locator('#motion-toggle').click();
+  await page.locator('#motion-toggle').evaluate(node => (node as HTMLElement).blur());
+  await page.mouse.move(1400, 100);
   const before = await page.locator('#network-canvas').getAttribute('data-frame');
   await page.waitForTimeout(450);
   if (before === await page.locator('#network-canvas').getAttribute('data-frame')) throw new Error('La animación no avanza.');

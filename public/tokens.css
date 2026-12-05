@@ -1,25 +1,53 @@
-/* Hallmark · tokens: cuatro colores base y mezclas derivadas · scope: app · v2.0.0 */
+/* Identidad del laboratorio y alias compatibles con los visores existentes. */
 :root {
- --color-paper: #f5f6f8;
- --color-ink: #202938;
- --color-accent: #3459a6;
- --color-warning: #9c552d;
- --color-paper-2: color-mix(in srgb, var(--color-paper), var(--color-ink) 4%);
- --color-paper-3: color-mix(in srgb, var(--color-paper), var(--color-ink) 8%);
- --color-console: color-mix(in srgb, var(--color-paper), var(--color-ink) 2%);
- --color-ink-2: color-mix(in srgb, var(--color-paper), var(--color-ink) 78%);
- --color-muted: color-mix(in srgb, var(--color-paper), var(--color-ink) 72%);
- --color-rule: color-mix(in srgb, var(--color-paper), var(--color-ink) 16%);
- --color-rule-2: color-mix(in srgb, var(--color-paper), var(--color-ink) 35%);
- --color-accent-ink: var(--color-paper);
- --color-focus: var(--color-accent);
- --color-accent-hi: color-mix(in srgb, var(--color-accent), var(--color-ink) 20%);
- --color-error: var(--color-warning);
- --font-display: 'Space Grotesk', sans-serif;
- --font-body: 'Space Grotesk', sans-serif;
+ --color-primary: #1A47DB;
+ --color-transmission: #00E9C0;
+ --color-success: #6AEA47;
+ --color-pending: #F5C400;
+ --color-error: #EF4364;
+ --color-background: #F7F8FA;
+ --color-surface: #FFFFFF;
+ --color-text: #151922;
+ --color-secondary: #626B78;
+ --color-border: #DFE3E8;
+ --color-terminal: #111722;
+ --color-paper: var(--color-background);
+ --color-ink: var(--color-text);
+ --color-accent: var(--color-primary);
+ --color-warning: color-mix(in srgb, var(--color-pending), var(--color-text) 60%);
+ --color-error-text: color-mix(in srgb, var(--color-error), var(--color-text) 35%);
+ --color-success-text: color-mix(in srgb, var(--color-success), var(--color-text) 65%);
+ --color-paper-2: var(--color-surface);
+ --color-paper-3: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
+ --color-console: var(--color-surface);
+ --color-ink-2: var(--color-secondary);
+ --color-muted: var(--color-secondary);
+ --color-rule: var(--color-border);
+ --color-rule-2: color-mix(in srgb, var(--color-border), var(--color-text) 30%);
+ --color-accent-ink: var(--color-surface);
+ --color-focus: var(--color-primary);
+ --color-accent-hi: color-mix(in srgb, var(--color-primary), var(--color-text) 20%);
+ --font-display: system-ui, sans-serif;
+ --font-body: system-ui, sans-serif;
  --font-code: 'IBM Plex Mono', monospace;
- --text-sm: .8125rem; --text-md: 1rem; --text-lg: 1.125rem; --text-title: 1.25rem; --text-display: 2.5rem;
+ /* Escala de interfaz: base de 16 px; los tamaños crecen con la preferencia del navegador. */
+ --font-size-title: 2.75rem;
+ --font-size-section: 1.625rem;
+ --font-size-subtitle: 1.1875rem;
+ --font-size-body: 1rem;
+ --font-size-body-compact: .9375rem;
+ --font-size-control: 1rem;
+ --font-size-protocol: 1rem;
+ --font-size-participant: 1.0625rem;
+ --font-size-table: .9375rem;
+ --font-size-technical: .875rem;
+ --font-size-label: .8125rem;
+ --font-size-notice: .875rem;
+ --line-height-body: 1.6;
+ --line-height-heading: 1.4;
+ --text-sm: var(--font-size-label); --text-md: var(--font-size-body); --text-lg: var(--font-size-subtitle); --text-title: var(--font-size-section); --text-display: var(--font-size-title);
  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
- --radius-card: 14px; --radius-input: 8px; --radius-pill: 999px;
- --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms; --ease-out: cubic-bezier(.16, 1, .3, 1); --z-toast: 500;
+ --radius-card: 6px; --radius-input: 4px; --radius-pill: 999px;
+ --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms; --ease-out: cubic-bezier(.23, 1, .32, 1); --z-toast: 500;
 }
+@media (max-width: 47.5rem) { :root { --font-size-title: 2.5rem; } }

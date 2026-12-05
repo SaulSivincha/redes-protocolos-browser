@@ -5,21 +5,21 @@
 .tcp-back { display: inline-flex; align-items: center; gap: var(--space-sm); color: var(--color-ink); text-decoration: none; min-height: 44px; }
 .tcp-back:hover { color: var(--color-accent); }
 .tcp-intro { padding-block: var(--space-lg); }
-.tcp-intro h1 { font-size: clamp(1.9rem, 3.3vw, 2.8rem); }
+.tcp-intro h1 { font-size: var(--font-size-title); }
 .tcp-intro p { margin-top: var(--space-xs); color: var(--color-ink-2); }
 .tcp-layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(270px, 1fr); border-top: 1px solid var(--color-rule); border-bottom: 1px solid var(--color-rule); }
 .tcp-board { min-width: 0; padding: var(--space-md) var(--space-xl) var(--space-md) 0; }
 .tcp-toolbar { display: flex; align-items: center; gap: var(--space-sm); min-height: 48px; }
 .tcp-toolbar .primary { min-width: 142px; }
-.tcp-speed { display: flex; align-items: center; gap: var(--space-xs); margin-left: auto; color: var(--color-muted); font-size: .75rem; }
+.tcp-speed { display: flex; align-items: center; gap: var(--space-xs); margin-left: auto; color: var(--color-muted); font-size: var(--font-size-label); }
 .tcp-speed select { border: 1px solid var(--color-muted); border-radius: var(--radius-input); background: var(--color-paper); color: var(--color-ink); padding: var(--space-2xs); min-height: 38px; font: inherit; }
 .tcp-endpoints { display: grid; grid-template-columns: 1fr 1fr; margin-top: var(--space-lg); }
 .tcp-endpoints > div { display: flex; flex-direction: column; align-items: center; gap: var(--space-2xs); }
 .tcp-endpoints > div:first-child { margin-right: 44%; }
 .tcp-endpoints > div:last-child { margin-left: 44%; }
 .tcp-endpoints h2 { font-size: var(--text-md); }
-.tcp-endpoints span { font-size: .75rem; color: var(--color-muted); }
-.tcp-endpoints code { font: .75rem/1.6 var(--font-code); color: var(--color-muted); white-space: nowrap; padding: var(--space-2xs) var(--space-xs); background: var(--color-paper-3); border-radius: var(--radius-input); }
+.tcp-endpoints span { font-size: var(--font-size-label); color: var(--color-muted); }
+.tcp-endpoints code { font: var(--font-size-label)/1.6 var(--font-code); color: var(--color-muted); white-space: nowrap; padding: var(--space-2xs) var(--space-xs); background: var(--color-paper-3); border-radius: var(--radius-input); }
 .tcp-endpoints code[data-connected='true'] { background: var(--color-accent); color: var(--color-accent-ink); }
 .tcp-scene { position: relative; margin-top: var(--space-xs); }
 .tcp-link-state { position: absolute; top: var(--space-lg); left: 25%; width: 50%; text-align: center; color: var(--color-muted); font-size: var(--text-sm); }
@@ -34,56 +34,56 @@
 .tcp-screen-detail { stroke: var(--color-muted); stroke-width: 1.5; }
 .tcp-server-indicator { fill: var(--color-accent); stroke: none; }
 .tcp-device-halo { fill: none; stroke: var(--color-accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.tcp-diagram text { stroke: none; font: 500 24px var(--font-body); }
+.tcp-diagram text { stroke: none; font: 500 var(--font-size-section) var(--font-body); }
 .tcp-packet rect { fill: var(--color-accent); stroke: var(--color-paper); stroke-width: 3; }
 .tcp-packet text { fill: var(--color-accent-ink); }
 .tcp-packet[data-kind='data'] rect { fill: var(--color-warning); }
 .tcp-packet { visibility: hidden; }
-.tcp-wire-detail { max-width: none; text-align: center; margin-top: calc(-1 * var(--space-lg)); padding-bottom: var(--space-lg); color: var(--color-ink-2); font: .75rem/1.6 var(--font-code); min-height: 3.6em; }
+.tcp-wire-detail { max-width: none; text-align: center; margin-top: calc(-1 * var(--space-lg)); padding-bottom: var(--space-lg); color: var(--color-ink-2); font: var(--font-size-label)/1.6 var(--font-code); min-height: 3.6em; }
 .tcp-history { margin-block: var(--space-xs) var(--space-lg); }
 .tcp-history-heading { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); }
 .tcp-history-heading h2 { font-size: var(--text-sm); }
-.tcp-history-heading span { font-size: .75rem; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.tcp-history-heading span { font-size: var(--font-size-label); color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .tcp-history-content { position: relative; margin-top: var(--space-xs); }
 .tcp-history ol { list-style: none; margin: 0; padding: 0; }
-.tcp-history li { display: grid; grid-template-columns: 105px minmax(0,1fr) auto; align-items: center; gap: var(--space-xs); padding-block: var(--space-sm); min-height: 46px; border-bottom: 1px solid var(--color-rule); font-size: .75rem; }
+.tcp-history li { display: grid; grid-template-columns: 105px minmax(0,1fr) auto; align-items: center; gap: var(--space-xs); padding-block: var(--space-sm); min-height: 46px; border-bottom: 1px solid var(--color-rule); font-size: var(--font-size-label); }
 .tcp-history li strong { color: var(--color-accent); font-weight: 500; }
 .tcp-history li span { color: var(--color-muted); }
-.tcp-history li code { font: .7rem/1.6 var(--font-code); text-align: right; color: var(--color-ink-2); }
+.tcp-history li code { font: var(--font-size-technical)/1.6 var(--font-code); text-align: right; color: var(--color-ink-2); }
 .tcp-history .tcp-data strong { color: var(--color-warning); }
-#tcp-history-empty { position: absolute; top: var(--space-sm); left: 0; font-size: .75rem; color: var(--color-muted); }
-.tcp-scrubber { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-xs); font-size: .75rem; color: var(--color-muted); }
+#tcp-history-empty { position: absolute; top: var(--space-sm); left: 0; font-size: var(--font-size-label); color: var(--color-muted); }
+.tcp-scrubber { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-xs); font-size: var(--font-size-label); color: var(--color-muted); }
 .tcp-scrubber output { font-family: var(--font-code); font-variant-numeric: tabular-nums; }
 .tcp-scrubber input { grid-column: 1 / -1; width: 100%; accent-color: var(--color-accent); cursor: pointer; min-height: 24px; margin: 0; }
-.tcp-footnote { margin-top: var(--space-xs); color: var(--color-muted); font-size: .75rem; }
+.tcp-footnote { margin-top: var(--space-xs); color: var(--color-muted); font-size: var(--font-size-label); }
 .tcp-story { border-left: 1px solid var(--color-rule); padding: var(--space-md) 0 var(--space-md) var(--space-xl); display: flex; flex-direction: column; min-width: 0; }
 .tcp-chapters { margin: 0; align-self: auto; display: flex; flex-wrap: wrap; gap: 0; align-items: stretch; border-bottom: 1px solid var(--color-rule); }
-.tcp-chapters button { display: flex; flex-direction: column; text-align: left; gap: var(--space-2xs); min-height: 66px; border: 0; border-bottom: 2px solid transparent; padding: var(--space-xs); background: transparent; color: var(--color-muted); font-size: .75rem; }
+.tcp-chapters button { display: flex; flex-direction: column; text-align: left; gap: var(--space-2xs); min-height: 66px; border: 0; border-bottom: 2px solid transparent; padding: var(--space-xs); background: transparent; color: var(--color-muted); font-size: var(--font-size-label); }
 .tcp-chapters button:first-child { padding-left: 0; }
 .tcp-chapters button:hover { color: var(--color-accent); }
 .tcp-chapters button[aria-current='step'] { color: var(--color-accent); border-bottom-color: var(--color-accent); }
 .tcp-chapters button > span:last-child { font-weight: 500; }
 #tcp-narration { margin-top: var(--space-xl); }
-#tcp-section { font-size: .75rem; color: var(--color-muted); }
-#tcp-title { font-size: 1.65rem; line-height: 1.3; letter-spacing: -.025em; margin-top: var(--space-sm); }
+#tcp-section { font-size: var(--font-size-label); color: var(--color-muted); }
+#tcp-title { font-size: var(--font-size-section); line-height: 1.3; letter-spacing: -.025em; margin-top: var(--space-sm); }
 #tcp-detail { font-size: var(--text-sm); margin-top: var(--space-md); color: var(--color-ink-2); min-height: 7em; }
-.tcp-fields { margin-block: var(--space-lg); font-size: .75rem; }
+.tcp-fields { margin-block: var(--space-lg); font-size: var(--font-size-label); }
 .tcp-fields > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-xs); padding-block: var(--space-sm); border-bottom: 1px solid var(--color-rule); }
 .tcp-fields dt { color: var(--color-muted); }
 .tcp-fields dd { font-family: var(--font-code); margin: 0; }
 .tcp-insight { font-size: var(--text-sm); color: var(--color-accent); }
 .tcp-story-bottom { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); margin-top: auto; padding-top: var(--space-lg); }
 #tcp-next { display: inline-flex; align-items: center; gap: var(--space-xs); padding-left: 0; color: var(--color-accent); }
-#tcp-motion-status { font-size: .75rem; color: var(--color-muted); }
-.tcp-scope { max-width: none; padding-block: var(--space-md); color: var(--color-muted); font-size: .75rem; }
+#tcp-motion-status { font-size: var(--font-size-label); color: var(--color-muted); }
+.tcp-scope { max-width: none; padding-block: var(--space-md); color: var(--color-muted); font-size: var(--font-size-label); }
 .tcp-scope a { white-space: nowrap; }
-@media (max-width: 900px) { .tcp-shell { width: calc(100% - 40px); } .tcp-board { padding-right: var(--space-lg); } .tcp-story { padding-left: var(--space-lg); } .tcp-chapters button { padding: var(--space-2xs); } #tcp-title { font-size: 1.4rem; } }
-@media (max-width: 700px) { .tcp-shell { width: calc(100% - 32px); } .tcp-header { min-height: 64px; } .tcp-header > span { display: none; } .tcp-intro { padding-block: var(--space-lg); } .tcp-intro p { font-size: var(--text-sm); } .tcp-layout { grid-template-columns: minmax(0, 1fr); } .tcp-board { padding-right: 0; } .tcp-story { padding: var(--space-md) 0; border-left: 0; border-top: 1px solid var(--color-rule); } .tcp-speed { gap: var(--space-2xs); } .tcp-toolbar { gap: var(--space-2xs); } .tcp-toolbar .text-button { padding-inline: var(--space-xs); } .tcp-toolbar .primary { min-width: 120px; padding-inline: var(--space-sm); } .tcp-endpoints { gap: 0; } .tcp-diagram text { font-size: 29px; } .tcp-packet text { transform: translateY(2px); } .tcp-link-state { top: var(--space-2xs); font-size: .75rem; } .tcp-wire-detail { margin-top: 0; padding-bottom: var(--space-sm); } .tcp-history li { grid-template-columns: 85px minmax(0,1fr); } .tcp-history li code { grid-column: 2; text-align: left; font-size: .75rem; } #tcp-detail { min-height: auto; } #tcp-narration { margin-top: var(--space-lg); } .tcp-chapters button { flex: 1; } .tcp-endpoints code { font-size: .7rem; } }
+@media (max-width: 900px) { .tcp-shell { width: calc(100% - 40px); } .tcp-board { padding-right: var(--space-lg); } .tcp-story { padding-left: var(--space-lg); } .tcp-chapters button { padding: var(--space-2xs); } #tcp-title { font-size: var(--font-size-section); } }
+@media (max-width: 700px) { .tcp-shell { width: calc(100% - 32px); } .tcp-header { min-height: 64px; } .tcp-header > span { display: none; } .tcp-intro { padding-block: var(--space-lg); } .tcp-intro p { font-size: var(--text-sm); } .tcp-layout { grid-template-columns: minmax(0, 1fr); } .tcp-board { padding-right: 0; } .tcp-story { padding: var(--space-md) 0; border-left: 0; border-top: 1px solid var(--color-rule); } .tcp-speed { gap: var(--space-2xs); } .tcp-toolbar { gap: var(--space-2xs); } .tcp-toolbar .text-button { padding-inline: var(--space-xs); } .tcp-toolbar .primary { min-width: 120px; padding-inline: var(--space-sm); } .tcp-endpoints { gap: 0; } .tcp-diagram text { font-size: var(--font-size-technical); } .tcp-packet text { transform: translateY(2px); } .tcp-link-state { top: var(--space-2xs); font-size: var(--font-size-label); } .tcp-wire-detail { margin-top: 0; padding-bottom: var(--space-sm); } .tcp-history li { grid-template-columns: 85px minmax(0,1fr); } .tcp-history li code { grid-column: 2; text-align: left; font-size: var(--font-size-label); } #tcp-detail { min-height: auto; } #tcp-narration { margin-top: var(--space-lg); } .tcp-chapters button { flex: 1; } .tcp-endpoints code { font-size: var(--font-size-technical); } }
 @media (prefers-reduced-motion: reduce) { .tcp-board * { animation: none !important; transition: none !important; } }
 /* Interfaz de la muestra: explicación principal y detalles bajo demanda. */
 .tcp-chapters button { min-height: 44px; justify-content: center; font-weight: 500; white-space: nowrap; }
 #tcp-title { margin-top: 0; }
-#tcp-detail { min-height: 0; font-size: .9375rem; }
+#tcp-detail { min-height: 0; font-size: var(--font-size-body-compact); }
 .tcp-technical { margin-top: var(--space-lg); font-size: var(--text-sm); }
 .tcp-technical summary { min-height: 44px; display: list-item; align-content: center; cursor: pointer; color: var(--color-muted); }
 .tcp-technical .tcp-wire-detail { margin: var(--space-sm) 0; padding: 0; min-height: 0; text-align: left; }
@@ -100,3 +100,17 @@
 .tcp-packet text { fill: var(--color-accent); stroke: var(--color-paper); stroke-width: 8px; paint-order: stroke fill; }
 .tcp-packet[data-kind='data'] .tcp-message-disc, .tcp-packet[data-kind='data'] .tcp-message-icon { stroke: var(--color-warning); }
 .tcp-packet[data-kind='data'] text { fill: var(--color-warning); }
+/* Identidad vigente: mismos controles, geometría y tiempos aprobados. */
+.tcp-header { border-bottom:3px solid var(--color-primary); }
+.tcp-intro h1 { color:var(--color-primary); }
+.tcp-endpoints code { background:var(--color-pending);color:var(--color-terminal); }
+.tcp-endpoints code[data-connected='true'] { background:var(--color-success);color:var(--color-terminal); }
+.tcp-link-active { stroke:var(--color-transmission); }
+.tcp-device-halo { stroke:var(--color-success); }
+.tcp-packet .tcp-message-disc { fill:var(--color-pending);stroke:var(--color-terminal); }
+.tcp-packet .tcp-message-icon { stroke:var(--color-terminal); }
+.tcp-packet text { fill:var(--color-terminal); }
+.tcp-packet[data-kind='data'] .tcp-message-disc { fill:var(--color-transmission);stroke:var(--color-terminal); }
+.tcp-packet[data-kind='data'] .tcp-message-icon { stroke:var(--color-terminal); }
+.tcp-packet[data-kind='data'] text { fill:var(--color-terminal); }
+.tcp-history .tcp-data strong { color:var(--color-primary); }
